@@ -124,7 +124,8 @@ services:
     <<: *servicio
     build: {context: ., dockerfile: docker/servicio.Dockerfile, args: {SERVICIO: servicio-interacciones}}
     image: crm-maxiconecta/servicio-interacciones
-    environment: {<<: *entorno, PUERTO: "8085"}
+    # SCRUM-646: recibe las calificaciones post-compra RIO-CRM-07 por Pub/Sub.
+    environment: {<<: *entorno, PUERTO: "8085", SPRING_PROFILES_ACTIVE: pubsub}
     healthcheck: *salud
 
   # Frontend Angular (Caddy, archivos estáticos). El nginx del VPS le reenvía el sitio; /api va al Gateway.
