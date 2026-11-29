@@ -74,6 +74,6 @@ public class FuentesKpis {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Interacciones(long cerradas, BigDecimal horasResolucion) {
+    public record Interacciones(long cerradas, BigDecimal horasResolucion, long satisfechas, long calificaciones) {
     }
 }

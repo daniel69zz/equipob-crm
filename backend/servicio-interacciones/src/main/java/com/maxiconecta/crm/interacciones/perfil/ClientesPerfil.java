@@ -55,8 +55,41 @@ public class ClientesPerfil {
         }
     }
 
+    /**
+     * El cliente del CRM con ese identificador en Marketplace y Ventas, para las calificaciones post-compra
+     * RIO-CRM-07 (SCRUM-646). Usa la misma búsqueda que servicio-comportamiento al vincular una compra.
+     *
+     * @return su id, o vacío si no está registrado
+     * @throws IllegalStateException si el servicio de Perfil no responde: es un error transitorio y el evento se
+     *                               reintenta
+     */
+    public Optional<Long> buscarPorOrigen(String idClienteOrigen) {
+        try {
+            Pagina pagina = http.get()
+                    .uri(builder -> builder.path("/api/perfil/clientes").queryParam("idClienteOrigen", "{cliente}")
+                            .build(idClienteOrigen))
+                    .retrieve().body(Pagina.class);
+            if (pagina != null && pagina.total() == 1 && pagina.clientes() != null && pagina.clientes().size() == 1) {
+                Long id = pagina.clientes().get(0).id();
+                return id != null && id > 0 ? Optional.of(id) : Optional.empty();
+            }
+            return Optional.empty();
+        } catch (RestClientException ex) {
+            throw new IllegalStateException("No se pudo consultar el servicio de Perfil (" + ex.getClass().getSimpleName()
+                    + ")", ex);
+        }
+    }
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record Perfil(List<Identificador> identificadoresOrigen) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record Pagina(long total, List<Resumen> clientes) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record Resumen(Long id) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

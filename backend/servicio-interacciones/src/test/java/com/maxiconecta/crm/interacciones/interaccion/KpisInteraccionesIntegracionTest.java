@@ -34,11 +34,25 @@ class KpisInteraccionesIntegracionTest extends IntegracionInteracciones {
     }
 
     @Test
+    void cuentaLasCalificacionesSatisfechasDeLaVentanaParaElCsat() throws Exception {
+        calificacion("V-1", 5, "2026-11-05T10:00:00-04:00");
+        calificacion("V-2", 4, "2026-11-10T10:00:00-04:00");
+        calificacion("V-3", 2, "2026-11-20T10:00:00-04:00");
+        calificacion("V-4", 5, "2026-10-20T10:00:00-04:00");   // fuera de la ventana
+
+        mvc.perform(get(RUTA_KPIS).param("desde", DESDE).param("hasta", HASTA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.satisfechas").value(2))
+                .andExpect(jsonPath("$.calificaciones").value(3));
+    }
+
+    @Test
     void sinInteraccionesCerradasDevuelveCeroYNoUnError() throws Exception {
         mvc.perform(get(RUTA_KPIS).param("desde", DESDE).param("hasta", HASTA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cerradas").value(0))
-                .andExpect(jsonPath("$.horasResolucion").value(0));
+                .andExpect(jsonPath("$.horasResolucion").value(0))
+                .andExpect(jsonPath("$.calificaciones").value(0));
     }
 
     @Test
@@ -54,5 +68,13 @@ class KpisInteraccionesIntegracionTest extends IntegracionInteracciones {
                 VALUES (?, ?, 'Prueba de KPIs', ?, ?, ?, ?, ?)
                 """, CLIENTE, tipo, AGENTE, OffsetDateTime.parse(registrada), estado, AGENTE,
                 OffsetDateTime.parse(actualizada));
+    }
+
+    private void calificacion(String idCompra, int puntaje, String fecha) {
+        Long evento = jdbc.queryForObject("INSERT INTO interacciones.evento_calificacion (contenido, estado) "
+                + "VALUES ('{}', 'PROCESADO') RETURNING id", Long.class);
+        jdbc.update("INSERT INTO interacciones.calificacion_compra (id_compra_origen, id_cliente_origen, cliente_id, "
+                + "puntaje, calificada_en, id_evento_calificacion) VALUES (?, ?, ?, ?, ?, ?)", idCompra, ID_VENTAS,
+                CLIENTE, puntaje, OffsetDateTime.parse(fecha), evento);
     }
 }

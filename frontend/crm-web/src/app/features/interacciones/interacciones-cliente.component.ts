@@ -9,6 +9,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { PaginacionComponent } from '../../core/ui/paginacion.component';
 import { PestaniasClienteComponent } from '../clientes/pestanias-cliente.component';
 import { AsignacionInteraccionComponent } from './asignacion-interaccion.component';
+import { CalificacionClienteComponent } from './calificacion-cliente.component';
 import { CompraInteraccionComponent } from './compra-interaccion.component';
 import { FormularioInteraccionComponent } from './formulario-interaccion.component';
 import { SeguimientoInteraccionComponent } from './seguimiento-interaccion.component';
@@ -36,12 +37,13 @@ const TAMANIO_PAGINA = 20;
  * (SCRUM-55, SCRUM-450); una cerrada no se edita hasta que el Administrador la reabra. Cada interacción muestra la
  * compra del cliente vinculada, y el Agente y el Administrador la vinculan, la cambian o la quitan (SCRUM-54,
  * SCRUM-444). Cada interacción muestra su responsable; el Administrador la asigna o la reasigna, y el agente filtra
- * las que tiene asignadas (SCRUM-56, SCRUM-455).
+ * las que tiene asignadas (SCRUM-56, SCRUM-455). Arriba muestra la última calificación post-compra del cliente
+ * (RIO-CRM-07, SCRUM-649).
  */
 @Component({
   selector: 'app-interacciones-cliente',
   standalone: true,
-  imports: [AsignacionInteraccionComponent, CompraInteraccionComponent, DatePipe, FormsModule,
+  imports: [AsignacionInteraccionComponent, CalificacionClienteComponent, CompraInteraccionComponent, DatePipe, FormsModule,
     FormularioInteraccionComponent, PaginacionComponent, PestaniasClienteComponent, SeguimientoInteraccionComponent],
   template: `
     <app-pestanias-cliente [id]="clienteId()" />
@@ -56,6 +58,8 @@ const TAMANIO_PAGINA = 20;
     </header>
 
     @if (aviso()) { <p class="exito" role="status">{{ aviso() }}</p> }
+
+    @if (numeroCliente() !== null) { <app-calificacion-cliente [clienteId]="numeroCliente()!" /> }
 
     @if (registrando()) {
       <app-formulario-interaccion [clienteId]="numeroCliente()!" (guardada)="registrada($event)"

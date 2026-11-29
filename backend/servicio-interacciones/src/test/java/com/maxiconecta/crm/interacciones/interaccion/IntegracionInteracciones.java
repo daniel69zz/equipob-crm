@@ -88,6 +88,8 @@ abstract class IntegracionInteracciones {
         registro.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registro.add("spring.datasource.username", POSTGRES::getUsername);
         registro.add("spring.datasource.password", POSTGRES::getPassword);
+        // Sin broker en las pruebas: las calificaciones RIO-CRM-07 se entregan directo a la ingesta (SCRUM-650).
+        registro.add("spring.rabbitmq.listener.simple.auto-startup", () -> "false");
     }
 
     @MockBean
@@ -108,7 +110,7 @@ abstract class IntegracionInteracciones {
 
     @BeforeEach
     void preparar() {
-        jdbc.execute("TRUNCATE interacciones.interaccion RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE interacciones.interaccion, interacciones.evento_calificacion RESTART IDENTITY CASCADE");
         when(perfiles.existe(anyLong())).thenAnswer(i -> i.getArgument(0, Long.class) == CLIENTE);
         // El cliente 42 es CLI-5521 en Marketplace y Ventas (SCRUM-53).
         when(perfiles.identificadores(anyLong())).thenAnswer(i -> i.getArgument(0, Long.class) == CLIENTE
