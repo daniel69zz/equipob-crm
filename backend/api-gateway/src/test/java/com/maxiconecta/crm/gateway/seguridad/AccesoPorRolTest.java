@@ -489,6 +489,30 @@ class AccesoPorRolTest {
         mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
     }
 
+    // --- Metas y umbrales de los KPIs (SCRUM-665, SCRUM-693) ---
+
+    @Test
+    void lasMetasDeLosKpisSeConsultanConReportesYSeCambianConKpiMetasConfigurar() throws Exception {
+        String ruta = "/api/segmentacion/reportes/kpis/metas";
+        String gerente = bearer("luis", "GERENTE_COMERCIAL",
+                agregar(agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"), "KPI_METAS_CONFIGURAR"));
+        String gerenteSoloConsulta = bearer("marta", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"));
+        String agente = bearer("ana", "AGENTE_ATENCION", agregar(PERMISOS_AGENTE, "KPI_METAS_CONFIGURAR"));
+
+        mvc.perform(get(ruta).header("Authorization", gerenteSoloConsulta)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(put(ruta + "/K1").header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(ruta + "/K1")
+                .header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+
+        mvc.perform(put(ruta + "/K1").header("Authorization", gerenteSoloConsulta)).andExpect(status().isForbidden());
+        // Sin REPORTES_CONSULTAR no basta con KPI_METAS_CONFIGURAR.
+        mvc.perform(put(ruta + "/K1").header("Authorization", agente)).andExpect(status().isForbidden());
+        mvc.perform(get(ruta).header("Authorization", agente)).andExpect(status().isForbidden());
+        mvc.perform(put(ruta + "/K1")).andExpect(status().isUnauthorized());
+        // Otras escrituras bajo los reportes siguen denegadas.
+        mvc.perform(post(ruta).header("Authorization", gerente)).andExpect(status().isForbidden());
+    }
+
     @Test
     void losDatosDeLosKpisNoSeExponenNiAlAdministrador() throws Exception {
         String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
