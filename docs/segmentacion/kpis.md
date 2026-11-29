@@ -18,7 +18,7 @@ fotografía del 30/11 cubre del 01/11 00:00 al 01/12 00:00 (hora de La Paz).
 | **K3** Ticket promedio | Monto vigente de las compras de la ventana / cantidad de esas compras | servicio-comportamiento (`compra`) | Bs | Sube | ≥ Bs 350 | < Bs 300 |
 | **K4** Valor por cliente | Valor vigente acumulado de la cartera hasta el cierre / clientes con compras | servicio-comportamiento (`compra`) | Bs | Sube | ≥ Bs 2.500 | < Bs 2.000 |
 | **K5** Tasa de redención | Puntos redimidos en la ventana / puntos emitidos (acumulados) en la ventana | servicio-fidelizacion (`movimiento_puntos`) | % | Sube | ≥ 25 % | < 15 % |
-| **K6** Satisfacción (CSAT) | Calificaciones de 4 y 5 en la ventana / total de calificaciones de la ventana | servicio-interacciones (calificaciones de RIO-CRM-07, SCRUM-643) | % | Sube | ≥ 80 % | < 70 % |
+| **K6** Satisfacción (CSAT) | Calificaciones de 4 y 5 en la ventana / total de calificaciones de la ventana | servicio-interacciones (`calificacion_compra`, RIO-CRM-07, SCRUM-643) | % | Sube | ≥ 80 % | < 70 % |
 | **K7** Tiempo de resolución | Horas entre el registro y el cierre de las consultas y reclamos cerrados en la ventana / cantidad de cerrados | servicio-interacciones (`interaccion`) | h | Baja | ≤ 48 h | > 72 h |
 
 La meta y la alerta son las propuestas del Sprint 4. Se configuran y se aplican al semáforo en SCRUM-665;
@@ -32,9 +32,9 @@ Decisiones:
 - **K2 usa solo clientes activos** en el numerador y en el denominador. Un cliente inactivo en riesgo ALTO
   no infla el porcentaje. El riesgo es el del último cálculo nocturno (04:30, SCRUM-322): la fotografía de
   la 01:00 usa el riesgo del día anterior.
-- **K6 queda pendiente.** Mientras no lleguen las calificaciones post-compra de RIO-CRM-07 (SCRUM-643), se
-  guarda sin valor con el motivo `FUENTE_PENDIENTE`. Cuando SCRUM-643 esté lista, se cambia la fuente en
-  `CalculoKpis` y servicio-interacciones expone el conteo.
+- **K6 usa las calificaciones post-compra** que llegan por RIO-CRM-07 (SCRUM-643,
+  [docs/interacciones/calificaciones-compra.md](../interacciones/calificaciones-compra.md)): satisfechas son las de
+  4 y 5 estrellas. Sin calificaciones en la ventana queda `SIN_DATOS`.
 - **K7 no cuenta las notas**, porque no se resuelven, ni las interacciones abiertas o en proceso.
 
 ## Sin datos (criterio de aceptación 3)
@@ -46,7 +46,7 @@ estos motivos:
 |---|---|
 | `SIN_DATOS` | El denominador es 0: no hubo compras, puntos emitidos o interacciones cerradas en la ventana |
 | `NO_DISPONIBLE` | El servicio que da sus datos no respondió. Los demás KPIs se calculan igual |
-| `FUENTE_PENDIENTE` | El dato de origen todavía no existe (K6 hasta SCRUM-643) |
+| `FUENTE_PENDIENTE` | El dato de origen todavía no existe. Lo usó K6 hasta que llegaron las calificaciones (SCRUM-643) |
 
 ## Proceso diario (SCRUM-637)
 
@@ -95,7 +95,7 @@ fotografías en el rango (con la serie vacía).
     },
     {
       "codigo": "K6", "nombre": "Satisfacción (CSAT)", "unidad": "PORCENTAJE", "sentido": "SUBE", "…": "…",
-      "serie": [ { "fecha": "2026-11-28", "valor": null, "sinDatos": true, "motivo": "FUENTE_PENDIENTE", "…": "…" } ]
+      "serie": [ { "fecha": "2026-11-28", "valor": 85.00, "numerador": 17, "denominador": 20, "sinDatos": false, "motivo": null } ]
     }
   ]
 }
@@ -112,7 +112,7 @@ servicio-segmentacion pide numerador y denominador a cada servicio para la misma
 |---|---|---|
 | `GET /api/comportamiento/reportes/kpis` | servicio-comportamiento | `retencion`, `riesgoAbandono`, `ticketPromedio` y `valorPorCliente`, cada uno con `numerador` y `denominador` |
 | `GET /api/fidelizacion/reportes/kpis` | servicio-fidelizacion | `puntosEmitidos`, `puntosRedimidos` |
-| `GET /api/interacciones/reportes/kpis` | servicio-interacciones | `cerradas`, `horasResolucion` |
+| `GET /api/interacciones/reportes/kpis` | servicio-interacciones | `cerradas`, `horasResolucion`, `satisfechas`, `calificaciones` |
 
 ## Permisos (SCRUM-639)
 
@@ -137,7 +137,7 @@ servicio-segmentacion pide numerador y denominador a cada servicio para la misma
 
 | Prueba | Qué cubre |
 |---|---|
-| `CalculoKpisTest` (segmentación) | Valor de los 7 KPIs según su unidad, denominador 0 como sin datos, servicio caído, K6 pendiente, ventana de 30 días en La Paz |
+| `CalculoKpisTest` (segmentación) | Valor de los 7 KPIs según su unidad, denominador 0 como sin datos, servicio caído, K6 con las calificaciones, ventana de 30 días en La Paz |
 | `KpisIntegracionTest` (segmentación) | Con PostgreSQL real: criterio 1 (una fotografía por KPI), criterio 2 (correr dos veces no duplica), criterio 3 (sin datos no es 0), criterio 4 (serie por rango), rango inválido, 403 y 401, auditoría |
 | `KpisComportamientoIntegracionTest` | Retención contra la ventana anterior, riesgo de los activos, ticket y valor por cliente; compras anuladas y sin vincular fuera |
 | `KpisFidelizacionIntegracionTest` | Puntos emitidos y redimidos solo dentro de la ventana |

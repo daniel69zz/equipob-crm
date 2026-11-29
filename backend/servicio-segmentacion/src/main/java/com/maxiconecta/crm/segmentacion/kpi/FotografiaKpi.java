@@ -19,7 +19,7 @@ public record FotografiaKpi(LocalDate fecha, CodigoKpi codigo, BigDecimal valor,
         SIN_DATOS,
         /** El servicio que da sus datos no respondió; se recalcula si el proceso vuelve a correr. */
         NO_DISPONIBLE,
-        /** Todavía no existe el dato de origen (K6 hasta que llegue SCRUM-643). */
+        /** Todavía no existe el dato de origen. Se usó para K6 hasta que llegaron las calificaciones (SCRUM-643). */
         FUENTE_PENDIENTE
     }
 
