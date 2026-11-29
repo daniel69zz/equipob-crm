@@ -25,6 +25,9 @@ public class ContextoClienteRiesgo {
 
     public Contexto obtener(long clienteId) {
         Perfil perfil = perfiles.get().uri("/api/perfil/clientes/{id}", clienteId).retrieve().body(Perfil.class);
+        if (perfil == null || perfil.id() == null || perfil.id() != clienteId || perfil.idClienteConsolidado() != null) {
+            throw new IllegalStateException("Perfil no disponible o consolidado");
+        }
         List<String> ids = perfil == null || perfil.identificadoresOrigen() == null ? List.of()
                 : perfil.identificadoresOrigen().stream().filter(Objects::nonNull).map(Identificador::idCliente)
                     .filter(id -> id != null && !id.isBlank()).distinct().toList();
@@ -49,7 +52,7 @@ public class ContextoClienteRiesgo {
 
     public record Contexto(String idCliente, String segmento, String nivelFidelizacion) { }
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Perfil(List<Identificador> identificadoresOrigen) { }
+    public record Perfil(Long id, Long idClienteConsolidado, List<Identificador> identificadoresOrigen) { }
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Identificador(String idCliente) { }
     @JsonIgnoreProperties(ignoreUnknown = true)
