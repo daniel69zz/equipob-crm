@@ -10,12 +10,14 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
- * Serie diaria de cada KPI entre dos fechas (SCRUM-638, criterio de aceptación 4 de SCRUM-634). Devuelve los
+ * Serie diaria de cada KPI entre dos fechas (SCRUM-638, criterio de aceptación 4 de SCRUM-634), con su comparación
+ * con el periodo anterior de igual duración (SCRUM-720). Devuelve los
  * 7 KPIs del catálogo aunque no tengan fotografías en el rango, con su serie vacía, para que los dashboards
  * siempre sepan qué KPIs existen.
  */
@@ -40,15 +42,23 @@ public class ConsultaKpis {
         if (ChronoUnit.DAYS.between(desde, hasta) >= MAX_DIAS) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rango no puede superar " + MAX_DIAS + " días");
         }
-        Map<CodigoKpi, List<Punto>> series = fotografias.entre(desde, hasta).stream()
-                .collect(Collectors.groupingBy(FotografiaKpi::codigo,
-                        Collectors.mapping(Punto::de, Collectors.toList())));
+        // SCRUM-720: se traen también las fotografías del periodo anterior de igual duración para la comparación.
+        LocalDate anteriorDesde = ComparacionKpi.periodoAnterior(desde, hasta)[0];
+        Map<CodigoKpi, List<Punto>> series = new EnumMap<>(CodigoKpi.class);
+        Map<CodigoKpi, List<Punto>> anteriores = new EnumMap<>(CodigoKpi.class);
+        for (FotografiaKpi foto : fotografias.entre(anteriorDesde, hasta)) {
+            (foto.fecha().isBefore(desde) ? anteriores : series)
+                    .computeIfAbsent(foto.codigo(), c -> new ArrayList<>()).add(Punto.de(foto));
+        }
         List<Kpi> kpis = jdbc.query("""
                 SELECT codigo, nombre, formula, fuente, unidad, sentido FROM segmentacion.kpi_definicion ORDER BY orden
                 """, (fila, i) -> {
             CodigoKpi codigo = CodigoKpi.valueOf(fila.getString("codigo"));
+            List<Punto> serie = series.getOrDefault(codigo, List.of());
+            String sentido = fila.getString("sentido");
             return new Kpi(codigo.name(), fila.getString("nombre"), fila.getString("formula"), fila.getString("fuente"),
-                    fila.getString("unidad"), fila.getString("sentido"), series.getOrDefault(codigo, List.of()));
+                    fila.getString("unidad"), sentido, serie, ComparacionKpi.calcular(desde, hasta, sentido, serie,
+                            anteriores.getOrDefault(codigo, List.of())));
         });
         return new SerieKpis(desde, hasta, kpis);
     }
@@ -56,9 +66,12 @@ public class ConsultaKpis {
     public record SerieKpis(LocalDate desde, LocalDate hasta, List<Kpi> kpis) {
     }
 
-    /** Un KPI del catálogo con su serie diaria. {@code sentido}: SUBE si mejora al subir, BAJA si mejora al bajar. */
+    /**
+     * Un KPI del catálogo con su serie diaria y su comparación con el periodo anterior (SCRUM-711). {@code sentido}:
+     * SUBE si mejora al subir, BAJA si mejora al bajar.
+     */
     public record Kpi(String codigo, String nombre, String formula, String fuente, String unidad, String sentido,
-                      List<Punto> serie) {
+                      List<Punto> serie, ComparacionKpi comparacion) {
     }
 
     /** Valor de un día. Sin datos: {@code valor} nulo y {@code motivo} con la causa, nunca 0. */
