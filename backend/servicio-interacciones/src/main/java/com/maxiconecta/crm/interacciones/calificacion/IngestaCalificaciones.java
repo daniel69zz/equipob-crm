@@ -20,7 +20,8 @@ import java.util.List;
  *   <li>la valida contra el contrato y la descarta si el {@code idEvento} ya se procesó o la compra ya tiene
  *       calificación (idempotencia, criterio 2);</li>
  *   <li>comprueba que el cliente exista en el CRM y que la compra sea suya (criterio 4);</li>
- *   <li>guarda la calificación (criterio 1).</li>
+ *   <li>guarda la calificación y, si es de 1 o 2, crea el reclamo automático, todo en una transacción
+ *       (criterios 1 y 3).</li>
  * </ol>
  * Un evento inválido queda {@code FALLIDO} y se rechaza para que pase al respaldo sin reintentos. Un error
  * transitorio (Perfil, Comportamiento o la base no responden) queda {@code FALLIDO} en esa entrega y se propaga para
@@ -34,16 +35,18 @@ public class IngestaCalificaciones {
     private final LectorCalificaciones lector;
     private final BitacoraCalificaciones bitacora;
     private final RegistroCalificaciones calificaciones;
+    private final ReclamoPorCalificacion reclamos;
     private final ClientesPerfil perfiles;
     private final ComprasCliente compras;
     private final TransactionTemplate transaccion;
 
     public IngestaCalificaciones(LectorCalificaciones lector, BitacoraCalificaciones bitacora,
-                                 RegistroCalificaciones calificaciones,
+                                 RegistroCalificaciones calificaciones, ReclamoPorCalificacion reclamos,
                                  ClientesPerfil perfiles, ComprasCliente compras, TransactionTemplate transaccion) {
         this.lector = lector;
         this.bitacora = bitacora;
         this.calificaciones = calificaciones;
+        this.reclamos = reclamos;
         this.perfiles = perfiles;
         this.compras = compras;
         this.transaccion = transaccion;
@@ -75,7 +78,10 @@ public class IngestaCalificaciones {
                 new EventoInvalidoException("El cliente " + evento.idCliente() + " no está registrado en el CRM"));
         comprobarCompra(clienteId, evento);
         transaccion.executeWithoutResult(estado -> {
-            calificaciones.guardar(clienteId, evento, id);
+            long calificacion = calificaciones.guardar(clienteId, evento, id);
+            if (evento.esBaja()) {
+                calificaciones.asociarReclamo(calificacion, reclamos.crear(clienteId, evento));
+            }
             bitacora.marcar(id, Estado.PROCESADO, null);
         });
         log.info("Calificación {}/5 de la compra {} registrada para el cliente {}", evento.puntaje(), evento.idCompra(),
