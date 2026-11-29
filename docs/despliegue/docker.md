@@ -28,6 +28,11 @@ Internet → nginx del VPS ─┬─ crm.tudominio.com      → crm-web (127.0.0
 - **Hacia afuera**: `servicio-fidelizacion` publica el saldo y nivel de puntos (RIO-CRM-06) en Google Cloud
   Pub/Sub real (`FIDELIZACION_SALIDA_PROYECTO`, tópico `ucb-sis323-sub-b`), con un publicador propio que
   ignora el emulador ([publicación del saldo](../fidelizacion/publicacion-saldo-puntos.md)).
+- `servicio-comportamiento` publica las entradas a riesgo de abandono ALTO (RIO-CRM-08), con
+  `ruta=cliente.riesgo.alto`, en ese mismo tópico real. Usa el proyecto `RIESGO_SALIDA_PROYECTO`
+  (por defecto, el de Fidelización) y la clave `gcp-pubsub` montada. Para pausar solo estos envíos,
+  definir `RIESGO_SALIDA_ENABLED=false`; conserva la bandeja para reintentar al reactivarlo.
+  Ver [configuración y pruebas de riesgo](../compra/publicacion-riesgo-abandono.md).
 
 ## Puesta en marcha
 

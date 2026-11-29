@@ -6,7 +6,7 @@
 #   docker compose ps
 # Solo el frontend (127.0.0.1:8090) y el API Gateway (127.0.0.1:8080) publican un puerto, en localhost, para
 # el nginx del VPS. El resto queda en la red interna. Eventos entre microservicios: Pub/Sub (emulador interno). Saldo y nivel de puntos (RIO-CRM-06):
-# Google Cloud Pub/Sub real, tópico del curso.
+# Google Cloud Pub/Sub real, tópico del curso. Comportamiento publica allí las entradas a riesgo ALTO (RIO-CRM-08).
 name: crm-maxiconecta
 
 x-servicio: &servicio
