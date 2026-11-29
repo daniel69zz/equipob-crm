@@ -5,12 +5,14 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import {
   CambioMetaKpi,
+  KpiConSemaforo,
   MetaKpi,
   MetasKpiService,
   formatoValorKpi,
   simboloUnidad,
   validarMetaKpi,
 } from './metas-kpi.service';
+import { TarjetaKpiComponent } from './tarjeta-kpi.component';
 
 interface Edicion {
   meta: number | null;
@@ -26,7 +28,7 @@ interface Edicion {
 @Component({
   selector: 'app-metas-kpi',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, TarjetaKpiComponent],
   template: `
     <header>
       <p class="eyebrow">Análisis</p>
@@ -38,6 +40,17 @@ interface Edicion {
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (exito()) { <p class="exito" role="status">{{ exito() }}</p> }
     @if (cargando()) { <p role="status">Cargando metas…</p> }
+
+    <section class="tarjeta vista" aria-labelledby="titulo-vista">
+      <h2 id="titulo-vista">Así se ven hoy en los dashboards</h2>
+      <p class="ayuda">Semáforo del último valor de los últimos 30 días cerrados, con las metas vigentes.</p>
+      @if (errorSemaforos()) { <p class="error" role="alert">{{ errorSemaforos() }}</p> }
+      <ul class="semaforos" aria-label="Semáforo de los KPIs">
+        @for (kpi of semaforos(); track kpi.codigo) {
+          <li><app-tarjeta-kpi [kpi]="kpi" /></li>
+        }
+      </ul>
+    </section>
 
     <ul class="metas" aria-label="Metas de los KPIs">
       @for (kpi of metas(); track kpi.codigo) {
@@ -108,6 +121,9 @@ interface Edicion {
   `,
   styles: `
     .eyebrow { color: var(--color-primario); text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; font-weight: 700; margin: 0 0 .5rem; }
+    .vista h2 { margin-bottom: .25rem; }
+    .semaforos { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: .75rem;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
     .metas { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1rem;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
     .meta { border-top: 3px solid var(--color-primario); }
@@ -145,6 +161,8 @@ export class MetasKpiComponent {
   readonly exito = signal('');
   readonly errorHistorial = signal('');
   readonly errores = signal<Record<string, string>>({});
+  readonly semaforos = signal<KpiConSemaforo[]>([]);
+  readonly errorSemaforos = signal('');
   edicion: Record<string, Edicion> = {};
 
   constructor() {
@@ -193,6 +211,7 @@ export class MetasKpiComponent {
           this.reemplazar(actualizada);
           this.exito.set(`Se guardó la meta de ${kpi.codigo} ${kpi.nombre}. Los dashboards ya usan los valores nuevos.`);
           this.cargarHistorial();
+          this.cargarSemaforos();
         },
         error: (e: HttpErrorResponse) => this.fallo(kpi, e),
       });
@@ -208,6 +227,7 @@ export class MetasKpiComponent {
         this.reemplazar(sinMeta);
         this.exito.set(`Se quitó la meta de ${kpi.codigo} ${kpi.nombre}.`);
         this.cargarHistorial();
+        this.cargarSemaforos();
       },
       error: (e: HttpErrorResponse) => this.fallo(kpi, e),
     });
@@ -236,6 +256,16 @@ export class MetasKpiComponent {
       error: e => this.error.set(this.mensaje(e)),
     });
     this.cargarHistorial();
+    this.cargarSemaforos();
+  }
+
+  /** SCRUM-696: las mismas tarjetas que los dashboards, para ver el efecto de cada meta. */
+  private cargarSemaforos() {
+    this.errorSemaforos.set('');
+    this.api.semaforos().subscribe({
+      next: serie => this.semaforos.set(serie.kpis),
+      error: () => this.errorSemaforos.set('No se pudo cargar el semáforo de los KPIs.'),
+    });
   }
 
   private reemplazar(meta: MetaKpi) {

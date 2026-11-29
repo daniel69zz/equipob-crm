@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 
 export type UnidadKpi = 'PORCENTAJE' | 'BOLIVIANOS' | 'HORAS';
 export type SentidoKpi = 'SUBE' | 'BAJA';
+export type ColorSemaforo = 'VERDE' | 'AMARILLO' | 'ROJO' | 'GRIS';
 
 /** Meta y umbral de alerta de un KPI (SCRUM-693). Sin meta: meta, umbralAlerta y version nulos. */
 export interface MetaKpi {
@@ -29,9 +30,34 @@ export interface CambioMetaKpi {
   umbralNuevo: number | null;
 }
 
+/** Color del KPI en los dashboards según su último valor (SCRUM-694). */
+export interface SemaforoKpi {
+  color: ColorSemaforo;
+  fecha: string | null;
+  valor: number | null;
+  meta: number | null;
+  umbralAlerta: number | null;
+  motivo: 'SIN_META' | 'SIN_DATOS' | null;
+}
+
+/** Lo que usan las tarjetas de los dashboards de cada KPI de GET /api/segmentacion/reportes/kpis. */
+export interface KpiConSemaforo {
+  codigo: string;
+  nombre: string;
+  unidad: UnidadKpi;
+  sentido: SentidoKpi;
+  semaforo: SemaforoKpi;
+}
+
+export interface SerieKpisConSemaforo {
+  desde: string;
+  hasta: string;
+  kpis: KpiConSemaforo[];
+}
+
 const BASE = '/api/segmentacion/reportes/kpis';
 
-/** Metas y umbrales de los KPIs (SCRUM-665). */
+/** Metas y umbrales de los KPIs (SCRUM-665) y el semáforo que pintan los dashboards (SCRUM-696). */
 @Injectable({ providedIn: 'root' })
 export class MetasKpiService {
   private readonly http = inject(HttpClient);
@@ -51,6 +77,11 @@ export class MetasKpiService {
   quitar(codigo: string, version: number | null) {
     const params = version == null ? undefined : new HttpParams().set('version', version);
     return this.http.delete<MetaKpi>(`${BASE}/metas/${codigo}`, { params });
+  }
+
+  /** Los KPIs de los últimos 30 días cerrados con el semáforo de su último valor. */
+  semaforos() {
+    return this.http.get<SerieKpisConSemaforo>(BASE);
   }
 }
 
