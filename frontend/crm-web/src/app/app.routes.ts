@@ -10,6 +10,7 @@ import { Permisos } from './core/auth/sesion';
 import { RetencionCohortesComponent } from './features/analisis/retencion-cohortes.component';
 import { ReporteComportamientoComponent } from './features/analisis/reporte-comportamiento.component';
 import { PanelIndicadoresComponent } from './features/analisis/panel-indicadores.component';
+import { MetasKpiComponent } from './features/analisis/metas-kpi.component';
 import { ReporteComparativoComponent } from './features/analisis/reporte-comparativo.component';
 import { ReportesProgramadosComponent } from './features/analisis/reportes-programados.component';
 import { ParametrosGeneralesComponent } from './features/admin/parametros-generales.component';
@@ -144,6 +145,13 @@ export const routes: Routes = [
         component: PanelIndicadoresComponent,
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-695: metas y umbrales de los KPIs (SCRUM-665); el servidor exige además REPORTES_CONSULTAR.
+      {
+        path: 'analisis/metas-kpi',
+        component: MetasKpiComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.KPI_METAS_CONFIGURAR },
       },
       // SCRUM-62: comparativo entre periodos, con el permiso de los reportes (SCRUM-500).
       {

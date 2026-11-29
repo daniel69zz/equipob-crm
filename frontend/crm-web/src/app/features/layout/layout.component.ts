@@ -44,6 +44,7 @@ const GRUPOS: Grupo[] = [
       { texto: 'Retención por cohortes', ruta: '/analisis/cohortes', icono: 'cohortes', permiso: Permisos.INDICADORES_CONSULTAR },
       { texto: 'Comportamiento de compra', ruta: '/analisis/comportamiento', icono: 'compras', permiso: Permisos.REPORTES_CONSULTAR },
       { texto: 'Comparativo entre periodos', ruta: '/analisis/comparativo', icono: 'cohortes', permiso: Permisos.REPORTES_CONSULTAR },
+      { texto: 'Metas de los KPIs', ruta: '/analisis/metas-kpi', icono: 'revision', permiso: Permisos.KPI_METAS_CONFIGURAR },
     ],
   },
   {
