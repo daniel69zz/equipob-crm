@@ -489,6 +489,25 @@ class AccesoPorRolTest {
         mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
     }
 
+    // --- Dashboard de clientes (SCRUM-661, SCRUM-672) ---
+
+    @Test
+    void elDashboardDeClientesExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
+        String ruta = "/api/segmentacion/reportes/dashboard-clientes";
+        mvc.perform(get(ruta).header("Authorization",
+                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                .andExpect(pasaElControlDeAcceso());
+        // Criterio 4: sin el permiso de reportes, 403.
+        mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta).header("Authorization", bearer("luis", "GERENTE_COMERCIAL", PERMISOS_GERENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
+        mvc.perform(get("/api/comportamiento/reportes/clientes-dashboard").header("Authorization", admin))
+                .andExpect(status().isForbidden());
+    }
+
     // --- Metas y umbrales de los KPIs (SCRUM-665, SCRUM-693) ---
 
     @Test
