@@ -68,11 +68,11 @@ comportamiento:
     lote: ${RIESGO_SALIDA_LOTE:20}
     espera-segundos: ${RIESGO_SALIDA_ESPERA_SEGUNDOS:10}
     intervalo-ms: ${RIESGO_SALIDA_INTERVALO_MS:5000}
-  # SCRUM-713: panel de monitoreo de la integración; un aviso con error y este número de intentos cuenta como
-  # mensaje muerto (el máximo de reintentos de SCRUM-712).
+    # SCRUM-712: intentos de publicación antes de pasar el aviso a mensajes muertos.
+    max-intentos: ${RIESGO_SALIDA_MAX_INTENTOS:5}
+  # SCRUM-713: panel de monitoreo de la integración.
   monitoreo:
     zona: ${MONITOREO_ZONA:America/La_Paz}
-    max-intentos: ${MONITOREO_MAX_INTENTOS:5}
   consumo-periodo:
     # Zona horaria del negocio con la que cada compra se asigna a su día en la consulta por periodo (SCRUM-39).
     zona-horaria: ${CONSUMO_PERIODO_ZONA_HORARIA:America/La_Paz}
