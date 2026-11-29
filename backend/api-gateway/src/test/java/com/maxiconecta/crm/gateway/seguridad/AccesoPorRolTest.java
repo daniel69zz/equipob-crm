@@ -235,6 +235,17 @@ class AccesoPorRolTest {
                 .andExpect(pasaElControlDeAcceso());
     }
 
+    @Test
+    void laBandejaDeSalidaDeRiesgoExigeElPermisoOperativoDeEventos() throws Exception {
+        String ruta = "/api/comportamiento/eventos/salidas-riesgo?estado=ERROR";
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta).header("Authorization", bearer("luis", "GERENTE_COMERCIAL", PERMISOS_GERENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta).header("Authorization", bearerAdministrador())).andExpect(pasaElControlDeAcceso());
+    }
+
     // --- Historial de compras (SCRUM-16): accesible solo con INDICADORES_CONSULTAR ---
 
     @Test
