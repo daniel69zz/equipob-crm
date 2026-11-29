@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
 /**
  * SCRUM-640 · Cálculo de los 7 KPIs de un día (SCRUM-636): el valor sale de numerador y denominador según la
  * unidad, un denominador 0 queda sin datos y no como 0 % (criterio 3), un servicio caído deja sus KPIs como
- * no disponibles sin afectar a los demás, y la ventana son los 30 días hasta el cierre del día en La Paz.
+ * no disponibles sin afectar a los demás, el CSAT sale de las calificaciones (SCRUM-643) y la ventana son los 30 días hasta el cierre del día en La Paz.
  */
 class CalculoKpisTest {
 
@@ -43,7 +43,7 @@ class CalculoKpisTest {
         when(fuentes.comportamiento(any(), any())).thenReturn(Optional.of(new Comportamiento(
                 fraccion("62", "100"), fraccion("9", "60"), fraccion("17500.00", "50"), fraccion("125000.00", "48"))));
         when(fuentes.fidelizacion(any(), any())).thenReturn(Optional.of(new Fidelizacion(800, 180)));
-        when(fuentes.interacciones(any(), any())).thenReturn(Optional.of(new Interacciones(4, new BigDecimal("150"))));
+        when(fuentes.interacciones(any(), any())).thenReturn(Optional.of(new Interacciones(4, new BigDecimal("150"), 17, 20)));
     }
 
     @Test
@@ -87,11 +87,22 @@ class CalculoKpisTest {
     }
 
     @Test
-    void laSatisfaccionQuedaPendienteHastaQueLleguenLasCalificaciones() {
+    void laSatisfaccionEsElPorcentajeDeCalificacionesDe4Y5() {
+        FotografiaKpi csat = porCodigo(calculo.calcular(DIA)).get(CodigoKpi.K6);
+
+        assertThat(csat.valor()).isEqualByComparingTo("85.00");   // 17 de 20 calificaciones
+        assertThat(csat.numerador()).isEqualByComparingTo("17");
+        assertThat(csat.denominador()).isEqualByComparingTo("20");
+    }
+
+    @Test
+    void sinCalificacionesLaSatisfaccionQuedaSinDatos() {
+        when(fuentes.interacciones(any(), any())).thenReturn(Optional.of(new Interacciones(4, new BigDecimal("150"), 0, 0)));
+
         FotografiaKpi csat = porCodigo(calculo.calcular(DIA)).get(CodigoKpi.K6);
 
         assertThat(csat.sinDatos()).isTrue();
-        assertThat(csat.motivo()).isEqualTo(Motivo.FUENTE_PENDIENTE);
+        assertThat(csat.motivo()).isEqualTo(Motivo.SIN_DATOS);
     }
 
     @Test

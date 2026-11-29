@@ -134,9 +134,9 @@ class KpisIntegracionTest {
                 .andExpect(jsonPath("$.kpis[0].serie", hasSize(2)))
                 .andExpect(jsonPath("$.kpis[0].serie[*].fecha", contains("2026-11-27", "2026-11-28")))
                 .andExpect(jsonPath("$.kpis[0].serie[1].valor").value(62.00))
-                .andExpect(jsonPath("$.kpis[5].serie[0].valor", nullValue()))
-                .andExpect(jsonPath("$.kpis[5].serie[0].sinDatos").value(true))
-                .andExpect(jsonPath("$.kpis[5].serie[0].motivo").value("FUENTE_PENDIENTE"));
+                .andExpect(jsonPath("$.kpis[5].serie[0].valor").value(85.00))
+                .andExpect(jsonPath("$.kpis[5].serie[0].sinDatos").value(false))
+                .andExpect(jsonPath("$.kpis[4].serie[0].motivo", nullValue()));
         assertThat(consultasAuditadas()).isEqualTo(auditadas + 1);
     }
 
@@ -171,7 +171,7 @@ class KpisIntegracionTest {
         when(fuentes.comportamiento(any(), any())).thenReturn(Optional.of(new Comportamiento(
                 fraccion(retenidos, base), fraccion("9", "60"), fraccion("17500.00", "50"), fraccion("125000.00", "48"))));
         when(fuentes.fidelizacion(any(), any())).thenReturn(Optional.of(new Fidelizacion(800, 180)));
-        when(fuentes.interacciones(any(), any())).thenReturn(Optional.of(new Interacciones(4, new BigDecimal("150"))));
+        when(fuentes.interacciones(any(), any())).thenReturn(Optional.of(new Interacciones(4, new BigDecimal("150"), 17, 20)));
     }
 
     private static Fraccion fraccion(String numerador, String denominador) {
