@@ -32,6 +32,7 @@ RUTA_POR_TIPO = {
     "CLIENTE_REGISTRADO": "cliente.registrado",
     "CLIENTE_ACTUALIZADO": "cliente.actualizado",
     "MOVIMIENTO_PUNTOS": "puntos.movimiento",
+    "COMPRA_CALIFICADA": "compra.calificada",
 }
 RUTA_POR_DEFECTO = "compra.confirmada"
 

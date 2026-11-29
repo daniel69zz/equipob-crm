@@ -1,0 +1,12 @@
+{
+  "idEvento": "1f2e3d4c-5b6a-4987-8a6b-5c4d3e2f1a0b",
+  "tipoEvento": "COMPRA_CALIFICADA",
+  "fechaEmision": "2026-09-29T11:00:05-04:00",
+  "calificacion": {
+    "idCompra": "MP-88120",
+    "idCliente": "mp-user-3307",
+    "puntaje": 2,
+    "comentario": "Llegó tarde y con la caja dañada",
+    "fecha": "2026-09-29T11:00:01-04:00"
+  }
+}
