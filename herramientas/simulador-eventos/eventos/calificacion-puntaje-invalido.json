@@ -1,0 +1,11 @@
+{
+  "idEvento": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+  "tipoEvento": "COMPRA_CALIFICADA",
+  "fechaEmision": "2026-09-29T12:00:05-04:00",
+  "calificacion": {
+    "idCompra": "V-100234",
+    "idCliente": "CLI-5521",
+    "puntaje": 7,
+    "fecha": "2026-09-29T12:00:01-04:00"
+  }
+}
