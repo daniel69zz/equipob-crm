@@ -465,6 +465,30 @@ class AccesoPorRolTest {
                 .andExpect(status().isForbidden());
     }
 
+    // --- KPIs (SCRUM-634, SCRUM-639): la serie, con el permiso de los reportes; sus datos, consultas internas ---
+
+    @Test
+    void laSerieDeKpisExigeElPermisoDeReportes() throws Exception {
+        String ruta = "/api/segmentacion/reportes/kpis";
+        mvc.perform(get(ruta).header("Authorization",
+                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                .andExpect(pasaElControlDeAcceso());
+        mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void losDatosDeLosKpisNoSeExponenNiAlAdministrador() throws Exception {
+        String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
+        String agente = bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE);
+        for (String ruta : new String[]{"/api/comportamiento/reportes/kpis", "/api/fidelizacion/reportes/kpis",
+                "/api/interacciones/reportes/kpis"}) {
+            mvc.perform(get(ruta).header("Authorization", admin)).andExpect(status().isForbidden());
+            mvc.perform(get(ruta).header("Authorization", agente)).andExpect(status().isForbidden());
+        }
+    }
+
     // --- Reporte comparativo entre periodos y su exportación (SCRUM-62, SCRUM-500) ---
 
     @Test

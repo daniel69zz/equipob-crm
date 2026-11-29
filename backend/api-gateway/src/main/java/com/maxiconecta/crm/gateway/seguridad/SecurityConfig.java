@@ -128,6 +128,8 @@ public class SecurityConfig {
                         // el Agente no tiene aunque consulte INDICADORES_CONSULTAR; solo lectura.
                         // SCRUM-475: clientes activos del panel (SCRUM-59), consulta interna de servicio-segmentacion.
                         .requestMatchers("/api/comportamiento/reportes/clientes-activos").denyAll()
+                        // SCRUM-639: datos del calculo diario de KPIs (SCRUM-634), consulta interna de servicio-segmentacion.
+                        .requestMatchers("/api/comportamiento/reportes/kpis").denyAll()
                         // SCRUM-482: exportar un reporte a CSV o PDF (SCRUM-60) exige ademas REPORTES_EXPORTAR.
                         .requestMatchers(HttpMethod.GET, "/api/comportamiento/reportes/*/exportar",
                                 "/api/comportamiento/reportes/comparativo/csv")
@@ -190,6 +192,9 @@ public class SecurityConfig {
                                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAnyRole("ADMINISTRADOR_CRM", "AGENTE_ATENCION"),
                                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(INTERACCIONES_CONSULTAR),
                                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(INDICADORES_CONSULTAR)))
+                        // SCRUM-639: el tiempo de resolucion de los KPIs (SCRUM-634) es una consulta interna de
+                        // servicio-segmentacion; el Agente tiene INTERACCIONES_CONSULTAR y no debe verlo por aqui.
+                        .requestMatchers("/api/interacciones/reportes/**").denyAll()
                         .requestMatchers(HttpMethod.GET, "/api/interacciones/**").hasAuthority(INTERACCIONES_CONSULTAR)
                         .requestMatchers("/api/interacciones/**").hasAuthority(INTERACCIONES_REGISTRAR)
 
