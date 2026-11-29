@@ -6,6 +6,7 @@ import com.maxiconecta.crm.interacciones.perfil.ClientesPerfil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
@@ -23,9 +24,11 @@ import java.util.List;
  *   <li>guarda la calificación y, si es de 1 o 2, crea el reclamo automático, todo en una transacción
  *       (criterios 1 y 3).</li>
  * </ol>
- * Un evento inválido queda {@code FALLIDO} y se rechaza para que pase al respaldo sin reintentos. Un error
+ * Un evento inválido queda {@code FALLIDO} y se rechaza a mensajes muertos (el respaldo) sin reintentos. Un error
  * transitorio (Perfil, Comportamiento o la base no responden) queda {@code FALLIDO} en esa entrega y se propaga para
- * que el broker reintente; agotados los reintentos, el mensaje también pasa al respaldo (SCRUM-648).
+ * que el broker reintente con espera creciente; en el intento {@code crm.mensajeria.max-intentos} (5) la ingesta lo
+ * rechaza a mensajes muertos con el motivo del último error (SCRUM-648, SCRUM-712). Cada entrega cuenta como un
+ * intento, así que la regla es la misma en RabbitMQ y en Pub/Sub.
  */
 @Service
 public class IngestaCalificaciones {
@@ -42,10 +45,16 @@ public class IngestaCalificaciones {
     private final ClientesPerfil perfiles;
     private final ComprasCliente compras;
     private final TransactionTemplate transaccion;
+    private final int maxIntentos;
 
     public IngestaCalificaciones(LectorCalificaciones lector, BitacoraCalificaciones bitacora,
                                  RegistroCalificaciones calificaciones, ReclamoPorCalificacion reclamos,
-                                 ClientesPerfil perfiles, ComprasCliente compras, TransactionTemplate transaccion) {
+                                 ClientesPerfil perfiles, ComprasCliente compras, TransactionTemplate transaccion,
+                                 @Value("${crm.mensajeria.max-intentos:5}") int maxIntentos) {
+        if (maxIntentos < 1) {
+            throw new IllegalArgumentException("crm.mensajeria.max-intentos debe ser positivo");
+        }
+        this.maxIntentos = maxIntentos;
         this.lector = lector;
         this.bitacora = bitacora;
         this.calificaciones = calificaciones;
@@ -69,7 +78,7 @@ public class IngestaCalificaciones {
     public long reprocesar(long fallida, String contenido, String usuario) {
         long id = bitacora.reproceso(fallida, contenido, usuario);
         try {
-            recibir(id, contenido);
+            recibir(id, contenido, true);
         } catch (RuntimeException ex) {
             log.info("Reproceso {} de la calificación {} sin éxito: {}", id, fallida, ex.getMessage());
         }
@@ -77,19 +86,38 @@ public class IngestaCalificaciones {
     }
 
     private void recibir(long id, String contenido) {
+        recibir(id, contenido, false);
+    }
+
+    private void recibir(long id, String contenido, boolean reproceso) {
         try {
             procesar(id, contenido);
         } catch (EventoInvalidoException ex) {
             bitacora.marcar(id, Estado.FALLIDO, ex.getMessage());
-            log.warn("Calificación {} rechazada: {}", id, ex.getMessage());
+            bitacora.enviarAMuertos(id);
+            log.warn("Calificación {} rechazada a mensajes muertos: {}", id, ex.getMessage());
             throw new AmqpRejectAndDontRequeueException(ex.getMessage(), ex);
         } catch (RuntimeException ex) {
+            int intento;
             try {
                 bitacora.marcar(id, Estado.FALLIDO, CAUSA_TRANSITORIA + ex.getMessage());
+                intento = bitacora.intento(id);
             } catch (RuntimeException sinBitacora) {
                 ex.addSuppressed(sinBitacora);
+                throw ex;
             }
-            log.warn("Calificación {} no procesada; el broker la reintentará: {}", id, ex.getMessage());
+            if (reproceso || intento >= maxIntentos) {
+                // SCRUM-712: agotados los intentos (o en un reproceso, que no tiene reintentos del broker) el
+                // mensaje pasa a mensajes muertos con el motivo del último error.
+                String motivo = (reproceso ? "Reproceso sin éxito" : "Agotó los " + intento + " intentos")
+                        + "; último error: " + ex.getMessage();
+                bitacora.marcar(id, Estado.FALLIDO, motivo);
+                bitacora.enviarAMuertos(id);
+                log.warn("Calificación {} enviada a mensajes muertos: {}", id, motivo);
+                throw new AmqpRejectAndDontRequeueException(motivo, ex);
+            }
+            log.warn("Calificación {} no procesada (intento {} de {}); el broker la reintentará: {}", id, intento,
+                    maxIntentos, ex.getMessage());
             throw ex;
         }
     }

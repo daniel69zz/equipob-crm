@@ -57,14 +57,14 @@ class MonitoreoSalidaRiesgoIntegracionTest {
     }
 
     @Test
-    void elResumenDelDiaCuentaLosAvisosPorEstadoYLosQueAgotaronLosIntentosComoMuertos() throws Exception {
+    void elResumenDelDiaCuentaLosAvisosPorEstadoConLosMensajesMuertos() throws Exception {
         aviso(DIA + "T09:00:00-04:00", "PUBLICADO", 1);
         aviso(DIA + "T10:00:00-04:00", "PUBLICADO", 2);
         aviso(DIA + "T11:00:00-04:00", "PENDIENTE", 0);
         aviso(DIA + "T12:00:00-04:00", "ERROR", 2);
-        aviso(DIA + "T13:00:00-04:00", "ERROR", 5);
+        aviso(DIA + "T13:00:00-04:00", "MUERTO", 5);
         // Del día siguiente en Bolivia, aunque en UTC todavía sea el 28.
-        aviso("2026-11-29T00:30:00-04:00", "ERROR", 7);
+        aviso("2026-11-29T00:30:00-04:00", "MUERTO", 5);
 
         conPermiso(get(RUTA + "/resumen").param("dia", DIA)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.conteos.generados").value(5))
@@ -91,17 +91,17 @@ class MonitoreoSalidaRiesgoIntegracionTest {
     }
 
     @Test
-    void reprocesarAdelantaElProximoIntentoYRegistraQuienLoPidio() throws Exception {
-        aviso(DIA + "T12:00:00-04:00", "ERROR", 5);
+    void reprocesarUnMensajeMuertoLoDevuelveALaColaYRegistraQuienLoPidio() throws Exception {
+        aviso(DIA + "T12:00:00-04:00", "MUERTO", 5);
         jdbc.update("UPDATE comportamiento.salida_riesgo_abandono SET proximo_intento = now() + interval '1 hour'");
 
         conPermiso(post(RUTA + "/1/reprocesar")).andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.aviso.reprocesadoPor").value("admin.crm"));
         Map<String, Object> fila = jdbc.queryForMap("SELECT estado, intentos, proximo_intento <= now() AS listo, "
-                + "reprocesado_en IS NOT NULL AS registrado FROM comportamiento.salida_riesgo_abandono");
+                + "reprocesado_en IS NOT NULL AS registrado, muerto_en FROM comportamiento.salida_riesgo_abandono");
         // Mismo aviso e idEvento: el publicador lo envía en su próximo ciclo sin duplicarlo.
         assertThat(fila).containsEntry("estado", "ERROR").containsEntry("intentos", 5)
-                .containsEntry("listo", true).containsEntry("registrado", true);
+                .containsEntry("listo", true).containsEntry("registrado", true).containsEntry("muerto_en", null);
     }
 
     @Test
@@ -127,10 +127,12 @@ class MonitoreoSalidaRiesgoIntegracionTest {
         boolean publicado = "PUBLICADO".equals(estado);
         jdbc.update("""
                 INSERT INTO comportamiento.salida_riesgo_abandono (id_evento, cliente_id, contenido, estado, intentos,
-                    creado_en, publicado_en, id_mensaje, ultimo_error)
+                    creado_en, publicado_en, id_mensaje, ultimo_error, muerto_en)
                 VALUES (?, 42, '{"tipoEvento": "CLIENTE_RIESGO_ABANDONO_ALTO"}'::jsonb, ?, ?, ?::timestamptz,
-                    ?::timestamptz, ?, ?)
+                    ?::timestamptz, ?, ?, ?::timestamptz)
                 """, UUID.randomUUID(), estado, intentos, creado, publicado ? creado : null,
-                publicado ? "mensaje-1" : null, "ERROR".equals(estado) ? "TimeoutException: Pub/Sub no respondió" : null);
+                publicado ? "mensaje-1" : null,
+                publicado || "PENDIENTE".equals(estado) ? null : "TimeoutException: Pub/Sub no respondió",
+                "MUERTO".equals(estado) ? creado : null);
     }
 }

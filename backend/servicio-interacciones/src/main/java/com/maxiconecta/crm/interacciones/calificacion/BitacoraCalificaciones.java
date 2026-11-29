@@ -43,6 +43,28 @@ public class BitacoraCalificaciones {
                 + "WHERE id_evento = ? AND estado = 'PROCESADO' AND id <> ?)", Boolean.class, idEvento, distintoDe));
     }
 
+    /**
+     * Número de intento de esta entrega fallida: las entregas fallidas del mismo {@code idEvento} desde el último
+     * reproceso o paso a mensajes muertos, incluida esta (SCRUM-712). Sin {@code idEvento}, es el primero.
+     */
+    public int intento(long id) {
+        Integer intento = jdbc.queryForObject("""
+                SELECT count(*) FROM interacciones.evento_calificacion o, interacciones.evento_calificacion e
+                WHERE e.id = ? AND o.id_evento = e.id_evento AND o.id <= e.id AND o.estado = 'FALLIDO'
+                  AND o.reproceso_de IS NULL AND o.muerto_en IS NULL
+                  AND o.id > coalesce((SELECT max(c.id) FROM interacciones.evento_calificacion c
+                      WHERE c.id_evento = e.id_evento AND c.id < e.id
+                        AND (c.muerto_en IS NOT NULL OR c.reproceso_de IS NOT NULL)), 0)
+                """, Integer.class, id);
+        return intento == null || intento == 0 ? 1 : intento;
+    }
+
+    /** La entrega pasa a mensajes muertos (SCRUM-725): ya no se reintenta y su causa es el motivo. */
+    public void enviarAMuertos(long id) {
+        jdbc.update("UPDATE interacciones.evento_calificacion SET muerto_en = coalesce(muerto_en, now()) WHERE id = ?",
+                id);
+    }
+
     public void marcar(long id, Estado estado, String causa) {
         String recortada = causa == null || causa.length() <= LARGO_CAUSA ? causa : causa.substring(0, LARGO_CAUSA);
         jdbc.update("UPDATE interacciones.evento_calificacion SET estado = ?, causa = ?, procesado_en = now() WHERE id = ?",

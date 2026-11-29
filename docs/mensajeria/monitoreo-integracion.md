@@ -29,11 +29,11 @@ el mismo de la bitácora de eventos de venta. Diagramas en [monitoreo-integracio
 | Recibidos | Todas las entregas, incluidas las repetidas del broker |
 | Procesados | Estado `PROCESADO`: la calificación quedó guardada |
 | Duplicados | Estado `DESCARTADO`: `idEvento` ya procesado o compra ya calificada |
-| Fallidos | `FALLIDO` por un error transitorio (Perfil, Comportamiento o la base no respondieron) que el broker reintenta, y que todavía no se resolvió |
-| Mensajes muertos | `FALLIDO` por un evento inválido, que se rechazó sin reintentos y pasó al respaldo (SCRUM-648), y que todavía no se resolvió |
+| Fallidos | `FALLIDO` por un error transitorio que el broker todavía reintenta |
+| Mensajes muertos | `FALLIDO` en mensajes muertos (SCRUM-712): inválido o con los 5 intentos agotados, sin reprocesar |
 
-Una entrega fallida queda **resuelta** cuando otra entrega del mismo `idEvento` se procesó o se descartó, o cuando el
-administrador la reprocesó. Las resueltas dejan de contar como fallidas o muertas y salen de la tabla.
+Una entrega fallida queda **resuelta** cuando llega otra entrega del mismo `idEvento` o el administrador la
+reprocesa. Las resueltas dejan de contar como fallidas o muertas y salen de la tabla.
 
 ### RIO-CRM-08 (avisos creados en el día)
 
@@ -42,18 +42,18 @@ administrador la reprocesó. Las resueltas dejan de contar como fallidas o muert
 | Generados | Avisos que el cálculo de riesgo dejó en la bandeja de salida |
 | Publicados | Estado `PUBLICADO`: Pub/Sub confirmó el mensaje |
 | Pendientes | Estado `PENDIENTE`: aún no se intentó publicar |
-| Fallidos | Estado `ERROR` con menos de 5 intentos: el publicador lo reintenta con espera creciente |
-| Mensajes muertos | Estado `ERROR` con 5 intentos o más (`MONITOREO_MAX_INTENTOS`), el máximo de SCRUM-712 |
+| Fallidos | Estado `ERROR`: el publicador lo reintenta con espera creciente |
+| Mensajes muertos | Estado `MUERTO`: agotó los 5 intentos (`RIESGO_SALIDA_MAX_INTENTOS`, SCRUM-712) |
 
 ## Reproceso
 
 | Flujo | Qué hace | Por qué no duplica |
 |---|---|---|
 | RIO-CRM-07 | Crea una entrega nueva con el mensaje original, enlazada a la fallida (`reproceso_de`) y con el usuario que lo pidió (`reprocesado_por`), y la procesa en el momento. Responde la entrega nueva con su resultado | La idempotencia de la ingesta: si el `idEvento` ya se procesó o la compra ya tiene calificación, queda `DESCARTADO` |
-| RIO-CRM-08 | Adelanta el próximo intento a ahora y guarda quién lo pidió (`reprocesado_por`, `reprocesado_en`); el publicador lo envía en su siguiente ciclo | Se publica con el mismo `idEvento`, que el destino usa para descartar repetidos |
+| RIO-CRM-08 | Devuelve el aviso con error o muerto a la cola, con el próximo intento ahora, y guarda quién lo pidió (`reprocesado_por`, `reprocesado_en`); el publicador lo envía en su siguiente ciclo y anota `resultado_reproceso` | Se publica con el mismo `idEvento`, que el destino usa para descartar repetidos |
 
-Solo se reprocesa una entrega RIO-CRM-07 fallida y sin resolver, o un aviso RIO-CRM-08 con error; si no, responde
-`409`. Si el reproceso de una calificación vuelve a fallar, la entrega nueva pasa a ser la pendiente.
+Solo se reprocesa una entrega RIO-CRM-07 fallida y sin resolver, o un aviso RIO-CRM-08 con error o muerto; si no,
+responde `409`. Si el reproceso vuelve a fallar, queda otra vez en mensajes muertos.
 
 ## API
 
@@ -82,18 +82,13 @@ Ejemplo de resumen RIO-CRM-07:
 }
 ```
 
-## Pendiente de SCRUM-712
+## Mensajes muertos (SCRUM-712)
 
-SCRUM-712 (reintentos con espera creciente hasta 5 intentos y cola de mensajes muertos para RIO-CRM-07 y RIO-CRM-08)
-todavía no está en `main`. Mientras tanto el panel usa lo que ya existe:
+Los mensajes muertos son los de la cola de [reintentos y mensajes muertos](reintentos-mensajes-muertos.md):
 
-- **RIO-CRM-07:** solo cuenta como mensaje muerto el evento inválido rechazado al respaldo. Un error transitorio que
-  agota los 3 reintentos de RabbitMQ también pasa al respaldo, pero la bitácora no lo distingue y sigue como fallido.
-- **RIO-CRM-08:** el publicador no aparta los avisos que llegan a 5 intentos; los sigue reintentando como máximo
-  cada hora. El panel los cuenta como mensajes muertos desde el quinto intento.
-
-Cuando SCRUM-712 registre los mensajes muertos en la bitácora, basta con cambiar la regla de `mensajesMuertos` en
-`MonitoreoCalificaciones` y `MonitoreoSalidaRiesgo`; la API y el panel no cambian.
+- **RIO-CRM-07:** entregas con `muerto_en`, por inválidas o por agotar los 5 intentos. Una entrega fallida deja de
+  contar cuando llega otra del mismo `idEvento` (el reintento del broker) o el administrador la reprocesa.
+- **RIO-CRM-08:** avisos en estado `MUERTO`.
 
 ## Pruebas
 

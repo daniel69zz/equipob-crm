@@ -27,11 +27,13 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -105,6 +107,26 @@ class PubSubCalificacionesIntegracionTest {
                 .contains("FALLIDO"));
         await().atMost(Duration.ofSeconds(30)).until(() -> !pubsub.pull(
                 ConfiguracionRabbit.COLA_CALIFICACIONES + Mensajeria.SUFIJO_RESPALDO, 1, true).isEmpty());
+    }
+
+    /** SCRUM-727: un error transitorio se reintenta hasta el quinto intento y pasa al respaldo con el motivo. */
+    @Test
+    void unErrorTransitorioSeReintentaCincoVecesYPasaAMensajesMuertosConElMotivo() {
+        when(perfiles.buscarPorOrigen("CLI-5521")).thenThrow(new IllegalStateException("Perfil no responde"));
+
+        publicar(ConfiguracionRabbit.RUTA_CALIFICACION, calificacion("V-REINTENTO", 4));
+
+        await().atMost(Duration.ofSeconds(120)).until(() -> jdbc.queryForObject("SELECT count(*) FROM "
+                + "interacciones.evento_calificacion WHERE id_compra = 'V-REINTENTO' AND muerto_en IS NOT NULL",
+                Long.class) == 1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM interacciones.evento_calificacion "
+                + "WHERE id_compra = 'V-REINTENTO'", Long.class)).isEqualTo(5);
+        List<String> causas = new ArrayList<>();
+        await().atMost(Duration.ofSeconds(30)).until(() -> {
+            pubsub.pull(ConfiguracionRabbit.COLA_CALIFICACIONES + Mensajeria.SUFIJO_RESPALDO, 10, true)
+                    .forEach(m -> causas.add(m.getPubsubMessage().getAttributesOrDefault(Mensajeria.ATRIBUTO_CAUSA, "")));
+            return causas.stream().anyMatch(c -> c.startsWith("Agotó los 5 intentos; último error: Perfil no responde"));
+        });
     }
 
     private void publicar(String ruta, String contenido) {
