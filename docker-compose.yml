@@ -94,7 +94,15 @@ services:
     <<: *servicio
     build: {context: ., dockerfile: docker/servicio.Dockerfile, args: {SERVICIO: servicio-comportamiento}}
     image: crm-maxiconecta/servicio-comportamiento
-    environment: {<<: *entorno, PUERTO: "8082", SPRING_PROFILES_ACTIVE: pubsub}
+    environment:
+      <<: *entorno
+      PUERTO: "8082"
+      SPRING_PROFILES_ACTIVE: pubsub,salida-pubsub
+      RIESGO_SALIDA_ENABLED: ${RIESGO_SALIDA_ENABLED:-true}
+      RIESGO_SALIDA_PROYECTO: ${RIESGO_SALIDA_PROYECTO:-${FIDELIZACION_SALIDA_PROYECTO}}
+      RIESGO_SALIDA_TOPICO: ${RIESGO_SALIDA_TOPICO:-ucb-sis323-sub-b}
+      RIESGO_SALIDA_CREDENCIALES: /run/secrets/gcp-pubsub
+    secrets: [gcp-pubsub]
     healthcheck: *salud
 
   servicio-segmentacion:

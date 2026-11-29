@@ -1,0 +1,15 @@
+# SCRUM-658: solo salida RIO-CRM-08, sin cambiar el broker de entrada.
+# Para entrada y salida Pub/Sub: SPRING_PROFILES_ACTIVE=pubsub,salida-pubsub.
+spring:
+  cloud:
+    gcp:
+      core:
+        enabled: true
+      project-id: ${PUBSUB_PROYECTO:crm-maxiconecta}
+      pubsub:
+        enabled: true
+        emulator-host: ${PUBSUB_EMULADOR:}
+
+comportamiento:
+  salida-riesgo:
+    enabled: ${RIESGO_SALIDA_ENABLED:true}

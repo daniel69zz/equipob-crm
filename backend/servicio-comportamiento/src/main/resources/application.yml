@@ -13,6 +13,9 @@ crm:
     # segmento para la sugerencia de categorías afines (SCRUM-44).
     url: ${SERVICIO_SEGMENTACION_URL:http://localhost:8083}
     tiempo-espera: ${SEGMENTACION_TIEMPO_ESPERA:2s}
+  fidelizacion:
+    url: ${SERVICIO_FIDELIZACION_URL:http://localhost:8084}
+    tiempo-espera: ${FIDELIZACION_TIEMPO_ESPERA:2s}
 
 spring:
   application:
@@ -56,6 +59,15 @@ spring:
           multiplier: 2
 
 comportamiento:
+  # SCRUM-658: salida RIO-CRM-08; se activa con el perfil salida-pubsub.
+  salida-riesgo:
+    enabled: ${RIESGO_SALIDA_ENABLED:false}
+    proyecto: ${RIESGO_SALIDA_PROYECTO:}
+    credenciales: ${RIESGO_SALIDA_CREDENCIALES:}
+    topico: ${RIESGO_SALIDA_TOPICO:ucb-sis323-sub-b}
+    lote: ${RIESGO_SALIDA_LOTE:20}
+    espera-segundos: ${RIESGO_SALIDA_ESPERA_SEGUNDOS:10}
+    intervalo-ms: ${RIESGO_SALIDA_INTERVALO_MS:5000}
   consumo-periodo:
     # Zona horaria del negocio con la que cada compra se asigna a su día en la consulta por periodo (SCRUM-39).
     zona-horaria: ${CONSUMO_PERIODO_ZONA_HORARIA:America/La_Paz}
