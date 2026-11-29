@@ -60,6 +60,14 @@ public class IngestaCalificaciones {
             bitacora.marcar(id, Estado.FALLIDO, ex.getMessage());
             log.warn("Calificación {} rechazada: {}", id, ex.getMessage());
             throw new AmqpRejectAndDontRequeueException(ex.getMessage(), ex);
+        } catch (RuntimeException ex) {
+            try {
+                bitacora.marcar(id, Estado.FALLIDO, "Error transitorio; se reintentará: " + ex.getMessage());
+            } catch (RuntimeException sinBitacora) {
+                ex.addSuppressed(sinBitacora);
+            }
+            log.warn("Calificación {} no procesada; el broker la reintentará: {}", id, ex.getMessage());
+            throw ex;
         }
     }
 

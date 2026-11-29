@@ -41,6 +41,16 @@ spring:
     port: ${RABBIT_PUERTO:5672}
     username: ${RABBIT_USUARIO:guest}
     password: ${RABBIT_PASSWORD:guest}
+    listener:
+      simple:
+        # SCRUM-648: un error transitorio se reintenta y luego va a la cola de respaldo; un evento inválido va a
+        # respaldo de inmediato (AmqpRejectAndDontRequeueException).
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2s
+          multiplier: 2
 
 management:
   health:
