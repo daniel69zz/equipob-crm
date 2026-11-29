@@ -32,6 +32,9 @@ public class IngestaCalificaciones {
 
     private static final Logger log = LoggerFactory.getLogger(IngestaCalificaciones.class);
 
+    /** Inicio de la causa de un error transitorio, que el broker reintenta; el monitoreo lo distingue así. */
+    public static final String CAUSA_TRANSITORIA = "Error transitorio; se reintentará: ";
+
     private final LectorCalificaciones lector;
     private final BitacoraCalificaciones bitacora;
     private final RegistroCalificaciones calificaciones;
@@ -53,7 +56,27 @@ public class IngestaCalificaciones {
     }
 
     public void recibir(String contenido) {
-        long id = bitacora.recibido(contenido);
+        recibir(bitacora.recibido(contenido), contenido);
+    }
+
+    /**
+     * Reproceso que pide el administrador desde el panel de monitoreo (SCRUM-713): una entrega nueva del mensaje
+     * original, enlazada a la fallida, con el mismo tratamiento e idempotencia. No propaga el error, que queda en la
+     * bitácora de la entrega nueva.
+     *
+     * @return el id de la entrega nueva en la bitácora
+     */
+    public long reprocesar(long fallida, String contenido, String usuario) {
+        long id = bitacora.reproceso(fallida, contenido, usuario);
+        try {
+            recibir(id, contenido);
+        } catch (RuntimeException ex) {
+            log.info("Reproceso {} de la calificación {} sin éxito: {}", id, fallida, ex.getMessage());
+        }
+        return id;
+    }
+
+    private void recibir(long id, String contenido) {
         try {
             procesar(id, contenido);
         } catch (EventoInvalidoException ex) {
@@ -62,7 +85,7 @@ public class IngestaCalificaciones {
             throw new AmqpRejectAndDontRequeueException(ex.getMessage(), ex);
         } catch (RuntimeException ex) {
             try {
-                bitacora.marcar(id, Estado.FALLIDO, "Error transitorio; se reintentará: " + ex.getMessage());
+                bitacora.marcar(id, Estado.FALLIDO, CAUSA_TRANSITORIA + ex.getMessage());
             } catch (RuntimeException sinBitacora) {
                 ex.addSuppressed(sinBitacora);
             }

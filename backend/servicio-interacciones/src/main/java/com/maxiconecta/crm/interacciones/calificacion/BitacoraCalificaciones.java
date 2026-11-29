@@ -26,6 +26,12 @@ public class BitacoraCalificaciones {
                 + "VALUES (?, 'RECIBIDO') RETURNING id", Long.class, contenido);
     }
 
+    /** Entrega nueva de un reproceso pedido por el administrador (SCRUM-713). */
+    public long reproceso(long fallida, String contenido, String usuario) {
+        return jdbc.queryForObject("INSERT INTO interacciones.evento_calificacion (contenido, estado, reproceso_de, "
+                + "reprocesado_por) VALUES (?, 'RECIBIDO', ?, ?) RETURNING id", Long.class, contenido, fallida, usuario);
+    }
+
     public void identificar(long id, String idEvento, String idCompra) {
         jdbc.update("UPDATE interacciones.evento_calificacion SET id_evento = ?, id_compra = ? WHERE id = ?",
                 idEvento, idCompra, id);

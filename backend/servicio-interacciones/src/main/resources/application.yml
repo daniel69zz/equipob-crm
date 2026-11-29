@@ -13,6 +13,9 @@ crm:
     # SCRUM-441: compras del cliente para el historial de atención (SCRUM-53).
     url: ${SERVICIO_COMPORTAMIENTO_URL:http://localhost:8082}
     tiempo-espera: ${COMPORTAMIENTO_TIEMPO_ESPERA:2s}
+  monitoreo:
+    # SCRUM-713: el panel de monitoreo cuenta los eventos RIO-CRM-07 por día de esta zona.
+    zona: ${MONITOREO_ZONA:America/La_Paz}
 
 spring:
   application:
