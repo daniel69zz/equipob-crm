@@ -29,6 +29,8 @@ public class AuditoriaReportes {
     static final String ENTIDAD_ID_PANEL = "PANEL_INDICADORES";
     static final String OPERACION_KPIS = "KPIS_CONSULTADOS";
     static final String ENTIDAD_ID_KPIS = "KPIS";
+    static final String OPERACION_DASHBOARD_CLIENTES = "DASHBOARD_CLIENTES_CONSULTADO";
+    static final String ENTIDAD_ID_DASHBOARD_CLIENTES = "DASHBOARD_CLIENTES";
     static final String OPERACION_META_CONFIGURADA = "KPI_META_CONFIGURADA";
     static final String OPERACION_META_ELIMINADA = "KPI_META_ELIMINADA";
     static final String ENTIDAD_META = "KPI_META";
@@ -79,6 +81,16 @@ public class AuditoriaReportes {
                 INSERT INTO auditoria.evento(usuario, operacion, entidad, entidad_id, detalle)
                 VALUES (?, ?, ?, ?, ?)
                 """, usuario, OPERACION_KPIS, ENTIDAD, ENTIDAD_ID_KPIS, detalle.toString());
+    }
+
+    /** SCRUM-668: cada consulta del dashboard de clientes (SCRUM-661), con su fecha de cierre. */
+    public void registrarDashboardClientes(String usuario, LocalDate fecha) {
+        ObjectNode detalle = json.createObjectNode();
+        detalle.put("fecha", fecha.toString());
+        jdbc.update("""
+                INSERT INTO auditoria.evento(usuario, operacion, entidad, entidad_id, detalle)
+                VALUES (?, ?, ?, ?, ?)
+                """, usuario, OPERACION_DASHBOARD_CLIENTES, ENTIDAD, ENTIDAD_ID_DASHBOARD_CLIENTES, detalle.toString());
     }
 
     /**

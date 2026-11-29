@@ -131,6 +131,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/comportamiento/reportes/clientes-activos").denyAll()
                         // SCRUM-639: datos del calculo diario de KPIs (SCRUM-634), consulta interna de servicio-segmentacion.
                         .requestMatchers("/api/comportamiento/reportes/kpis").denyAll()
+                        // SCRUM-668: clientes activos y nuevos del dashboard de clientes (SCRUM-661), consulta interna
+                        // de servicio-segmentacion.
+                        .requestMatchers("/api/comportamiento/reportes/clientes-dashboard").denyAll()
                         // SCRUM-482: exportar un reporte a CSV o PDF (SCRUM-60) exige ademas REPORTES_EXPORTAR.
                         .requestMatchers(HttpMethod.GET, "/api/comportamiento/reportes/*/exportar",
                                 "/api/comportamiento/reportes/comparativo/csv")
