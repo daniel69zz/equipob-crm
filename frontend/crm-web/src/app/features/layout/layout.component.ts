@@ -48,7 +48,10 @@ const GRUPOS: Grupo[] = [
   },
   {
     titulo: 'Integración',
-    enlaces: [{ texto: 'Eventos de venta', ruta: '/eventos', icono: 'eventos', permiso: Permisos.EVENTOS_REPROCESAR }],
+    enlaces: [
+      { texto: 'Eventos de venta', ruta: '/eventos', icono: 'eventos', exacto: true, permiso: Permisos.EVENTOS_REPROCESAR },
+      { texto: 'Monitoreo de la integración', ruta: '/eventos/monitoreo', icono: 'inicio', permiso: Permisos.EVENTOS_REPROCESAR },
+    ],
   },
   {
     titulo: 'Administración',
