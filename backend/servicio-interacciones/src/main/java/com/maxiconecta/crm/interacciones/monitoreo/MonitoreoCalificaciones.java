@@ -1,6 +1,5 @@
 package com.maxiconecta.crm.interacciones.monitoreo;
 
-import com.maxiconecta.crm.interacciones.calificacion.IngestaCalificaciones;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -17,9 +16,9 @@ import java.util.Optional;
  * integración (SCRUM-729, SCRUM-713). Cuenta las entregas recibidas en un día de la zona del CRM:
  * <ul>
  *   <li><b>procesados</b> y <b>descartados</b> (duplicados);</li>
- *   <li><b>fallidos</b>: errores transitorios que el broker reintenta y que aún no se resolvieron;</li>
- *   <li><b>mensajesMuertos</b>: eventos rechazados sin reintentos, que pasaron al respaldo (SCRUM-648) y siguen sin
- *       reprocesar. SCRUM-712 agregará los que agoten los reintentos.</li>
+ *   <li><b>fallidos</b>: errores transitorios que el broker todavía reintenta;</li>
+ *   <li><b>mensajesMuertos</b>: entregas que pasaron a mensajes muertos (SCRUM-712), por inválidas o por agotar los
+ *       intentos, y siguen sin reprocesar.</li>
  * </ul>
  * Una entrega fallida queda resuelta si otra entrega del mismo {@code idEvento} se procesó o descartó, o si el
  * administrador la reprocesó.
@@ -30,15 +29,16 @@ public class MonitoreoCalificaciones {
     /** Horas sin recibir eventos RIO-CRM-07 tras las que el panel advierte (criterio 2). */
     static final int HORAS_SIN_EVENTOS = 24;
 
-    private static final String TRANSITORIO = "causa LIKE '" + IngestaCalificaciones.CAUSA_TRANSITORIA.replace("'", "''")
-            + "%'";
+    /**
+     * Entrega fallida sin resolver: nadie la reprocesó y no llegó después otra entrega del mismo {@code idEvento}
+     * (un reintento del broker la reemplaza como el intento vigente).
+     */
     private static final String PENDIENTE = "e.estado = 'FALLIDO' "
             + "AND NOT EXISTS (SELECT 1 FROM interacciones.evento_calificacion r WHERE r.reproceso_de = e.id) "
             + "AND (e.id_evento IS NULL OR NOT EXISTS (SELECT 1 FROM interacciones.evento_calificacion o "
-            + "WHERE o.id_evento = e.id_evento AND o.id > e.id AND o.estado IN ('PROCESADO', 'DESCARTADO')))";
+            + "WHERE o.id_evento = e.id_evento AND o.id > e.id))";
     private static final String COLUMNAS = "e.id, e.id_evento, e.id_compra, e.estado, e.causa, e.recibido_en, "
-            + "e.procesado_en, e.reproceso_de, e.reprocesado_por, " + PENDIENTE + " AS pendiente, e." + TRANSITORIO
-            + " AS transitorio";
+            + "e.procesado_en, e.reproceso_de, e.reprocesado_por, e.muerto_en, " + PENDIENTE + " AS pendiente";
 
     private final JdbcTemplate jdbc;
     private final ZoneId zona;
@@ -59,8 +59,8 @@ public class MonitoreoCalificaciones {
                 + "count(*) FILTER (WHERE e.estado = 'PROCESADO') AS procesados, "
                 + "count(*) FILTER (WHERE e.estado = 'DESCARTADO') AS descartados, "
                 + "count(*) FILTER (WHERE e.estado = 'RECIBIDO') AS en_curso, "
-                + "count(*) FILTER (WHERE " + PENDIENTE + " AND e." + TRANSITORIO + ") AS fallidos, "
-                + "count(*) FILTER (WHERE " + PENDIENTE + " AND NOT e." + TRANSITORIO + ") AS muertos "
+                + "count(*) FILTER (WHERE " + PENDIENTE + " AND e.muerto_en IS NULL) AS fallidos, "
+                + "count(*) FILTER (WHERE " + PENDIENTE + " AND e.muerto_en IS NOT NULL) AS muertos "
                 + "FROM interacciones.evento_calificacion e WHERE e.recibido_en >= ? AND e.recibido_en < ?",
                 (r, n) -> new Resumen.Conteos(r.getLong("recibidos"), r.getLong("procesados"), r.getLong("descartados"),
                         r.getLong("en_curso"), r.getLong("fallidos"), r.getLong("muertos")), desde, hasta);
@@ -91,12 +91,12 @@ public class MonitoreoCalificaciones {
     private static final RowMapper<Entrega> ENTREGA = (r, n) -> {
         boolean pendiente = r.getBoolean("pendiente");
         String situacion = !"FALLIDO".equals(r.getString("estado")) ? null
-                : !pendiente ? "RESUELTO" : r.getBoolean("transitorio") ? "REINTENTANDO" : "MENSAJE_MUERTO";
+                : !pendiente ? "RESUELTO" : r.getObject("muerto_en") == null ? "REINTENTANDO" : "MENSAJE_MUERTO";
         Long reprocesoDe = r.getObject("reproceso_de", Long.class);
         return new Entrega(r.getLong("id"), r.getString("id_evento"), r.getString("id_compra"), r.getString("estado"),
                 situacion, r.getString("causa"), r.getObject("recibido_en", OffsetDateTime.class),
                 r.getObject("procesado_en", OffsetDateTime.class), reprocesoDe, r.getString("reprocesado_por"),
-                pendiente);
+                r.getObject("muerto_en", OffsetDateTime.class), pendiente);
     };
 
     private record Ultimo(OffsetDateTime recibidoEn, boolean alerta) { }
@@ -113,12 +113,13 @@ public class MonitoreoCalificaciones {
     }
 
     /**
-     * Una entrega de la bitácora. {@code situacion} solo en las fallidas: {@code REINTENTANDO} (error transitorio),
-     * {@code MENSAJE_MUERTO} (rechazado sin reintentos) o {@code RESUELTO} (ya reprocesado o entregado de nuevo).
+     * Una entrega de la bitácora. {@code situacion} solo en las fallidas: {@code REINTENTANDO} (el broker la
+     * reintentará), {@code MENSAJE_MUERTO} (en mensajes muertos desde {@code muertoEn}) o {@code RESUELTO} (ya
+     * reprocesada o reemplazada por otra entrega).
      */
     public record Entrega(long id, String idEvento, String idCompra, String estado, String situacion, String causa,
                           OffsetDateTime recibidoEn, OffsetDateTime procesadoEn, Long reprocesoDe,
-                          String reprocesadoPor, boolean pendiente) { }
+                          String reprocesadoPor, OffsetDateTime muertoEn, boolean pendiente) { }
 
     /** La entrega con el mensaje original tal como llegó. */
     public record Detalle(Entrega entrega, String contenido) { }
