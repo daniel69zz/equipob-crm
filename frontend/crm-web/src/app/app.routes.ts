@@ -10,6 +10,7 @@ import { Permisos } from './core/auth/sesion';
 import { RetencionCohortesComponent } from './features/analisis/retencion-cohortes.component';
 import { ReporteComportamientoComponent } from './features/analisis/reporte-comportamiento.component';
 import { PanelIndicadoresComponent } from './features/analisis/panel-indicadores.component';
+import { IndicadoresClaveComponent } from './features/analisis/indicadores-clave.component';
 import { ReporteComparativoComponent } from './features/analisis/reporte-comparativo.component';
 import { ReportesProgramadosComponent } from './features/analisis/reportes-programados.component';
 import { ParametrosGeneralesComponent } from './features/admin/parametros-generales.component';
@@ -142,6 +143,13 @@ export const routes: Routes = [
       {
         path: 'analisis/panel',
         component: PanelIndicadoresComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-711: KPIs comparados con el periodo anterior, con el permiso de los reportes (SCRUM-639).
+      {
+        path: 'analisis/kpis',
+        component: IndicadoresClaveComponent,
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
       },
