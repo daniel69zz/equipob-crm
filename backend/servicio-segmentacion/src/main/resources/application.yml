@@ -73,3 +73,14 @@ crm:
   comportamiento:
     url: ${SERVICIO_COMPORTAMIENTO_URL:http://localhost:8082}
     tiempo-espera: ${COMPORTAMIENTO_TIEMPO_ESPERA:2s}
+  # Tiempo de resolución (K7) del cálculo diario de KPIs (SCRUM-636).
+  interacciones:
+    url: ${SERVICIO_INTERACCIONES_URL:http://localhost:8085}
+    tiempo-espera: ${INTERACCIONES_TIEMPO_ESPERA:2s}
+  # Cálculo diario de KPIs (SCRUM-634, docs/segmentacion/kpis.md).
+  kpis:
+    # Cada fotografía resume los últimos N días hasta el cierre del día.
+    ventana-dias: ${KPI_VENTANA_DIAS:30}
+    zona: ${KPI_ZONA:America/La_Paz}
+    # Corre a la 01:00 de la zona del negocio y calcula el día anterior.
+    cron: ${KPI_CRON:0 0 1 * * *}

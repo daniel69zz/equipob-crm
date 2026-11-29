@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+
 /**
  * Registra en la auditoría compartida de solo inserción quién generó el reporte de distribución de
  * clientes y con qué alcance (SCRUM-57, docs/seguridad/alcance-auditoria.md). Complementa el
@@ -19,6 +21,8 @@ public class AuditoriaReportes {
     static final String ENTIDAD_ID = "DISTRIBUCION_CLIENTES";
     static final String OPERACION_PANEL = "PANEL_INDICADORES_CONSULTADO";
     static final String ENTIDAD_ID_PANEL = "PANEL_INDICADORES";
+    static final String OPERACION_KPIS = "KPIS_CONSULTADOS";
+    static final String ENTIDAD_ID_KPIS = "KPIS";
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -55,5 +59,16 @@ public class AuditoriaReportes {
                 INSERT INTO auditoria.evento(usuario, operacion, entidad, entidad_id, detalle)
                 VALUES (?, ?, ?, ?, ?)
                 """, usuario, OPERACION_PANEL, ENTIDAD, ENTIDAD_ID_PANEL, detalle.toString());
+    }
+
+    /** SCRUM-638: cada consulta de la serie de KPIs, con el rango de fechas. Sin datos personales. */
+    public void registrarKpis(String usuario, LocalDate desde, LocalDate hasta) {
+        ObjectNode detalle = json.createObjectNode();
+        detalle.put("desde", desde.toString());
+        detalle.put("hasta", hasta.toString());
+        jdbc.update("""
+                INSERT INTO auditoria.evento(usuario, operacion, entidad, entidad_id, detalle)
+                VALUES (?, ?, ?, ?, ?)
+                """, usuario, OPERACION_KPIS, ENTIDAD, ENTIDAD_ID_KPIS, detalle.toString());
     }
 }
