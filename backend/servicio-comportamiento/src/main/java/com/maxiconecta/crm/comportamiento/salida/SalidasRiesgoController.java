@@ -52,7 +52,7 @@ public class SalidasRiesgoController {
         List<Object> parametros = new ArrayList<>();
         if (estado != null) {
             String normalizado = estado.strip().toUpperCase(Locale.ROOT);
-            if (!List.of("PENDIENTE", "ERROR", "PUBLICADO").contains(normalizado)) {
+            if (!List.of("PENDIENTE", "ERROR", "MUERTO", "PUBLICADO").contains(normalizado)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Estado de publicacion invalido");
             }
             filtro += " AND estado = ?";
@@ -103,14 +103,18 @@ public class SalidasRiesgoController {
         return buscar(secuencia);
     }
 
-    /** Pide publicar ya un aviso con error; el publicador lo envía en su siguiente ciclo con el mismo idEvento. */
+    /**
+     * Pide publicar ya un aviso con error o en mensajes muertos; el publicador lo envía en su siguiente ciclo con el
+     * mismo idEvento y anota el resultado (SCRUM-726).
+     */
     @PostMapping("/{secuencia}/reprocesar")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public MonitoreoSalidaRiesgo.Detalle reprocesar(@PathVariable long secuencia, HttpServletRequest solicitud) {
         String usuario = exigirPermiso(solicitud);
         buscar(secuencia);
         if (!monitoreo.reprocesar(secuencia, usuario)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Solo se reprocesa un aviso con error");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Solo se reprocesa un aviso con error o en mensajes muertos");
         }
         return buscar(secuencia);
     }
