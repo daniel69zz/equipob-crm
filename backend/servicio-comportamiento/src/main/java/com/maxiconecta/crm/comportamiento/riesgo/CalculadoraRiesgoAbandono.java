@@ -2,6 +2,7 @@ package com.maxiconecta.crm.comportamiento.riesgo;
 
 import com.maxiconecta.crm.comportamiento.cambio.CriterioCambioComportamiento;
 import com.maxiconecta.crm.comportamiento.riesgo.AgregadoRiesgoClientes.ComprasCliente;
+import com.maxiconecta.crm.comportamiento.salida.RegistroSalidaRiesgo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -31,15 +32,17 @@ public class CalculadoraRiesgoAbandono {
     private final CriterioCambioComportamiento cambios;
     private final RiesgoAbandonoClienteRepository riesgos;
     private final Clock reloj;
+    private final RegistroSalidaRiesgo salidas;
 
     public CalculadoraRiesgoAbandono(AgregadoRiesgoClientes agregado, CriterioRiesgoAbandono criterio,
                                      CriterioCambioComportamiento cambios, RiesgoAbandonoClienteRepository riesgos,
-                                     Clock reloj) {
+                                     Clock reloj, RegistroSalidaRiesgo salidas) {
         this.agregado = agregado;
         this.criterio = criterio;
         this.cambios = cambios;
         this.riesgos = riesgos;
         this.reloj = reloj;
+        this.salidas = salidas;
     }
 
     /**
@@ -48,6 +51,7 @@ public class CalculadoraRiesgoAbandono {
      */
     @Transactional
     public ResultadoRecalculo recalcularTodos() {
+        salidas.bloquearCalculo();
         OffsetDateTime ahora = OffsetDateTime.now(reloj);
         Set<Long> conDisminucion = agregado.conDisminucionDesde(cambios.ventanas().inicioActual());
         Set<Long> evaluados = new HashSet<>();
@@ -80,6 +84,7 @@ public class CalculadoraRiesgoAbandono {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Optional<EvaluacionRiesgo> recalcular(long clienteId) {
+        salidas.bloquearCalculo();
         Optional<ComprasCliente> compras = agregado.deCliente(clienteId);
         if (compras.isEmpty()) {
             riesgos.findById(clienteId).ifPresent(riesgos::delete);
@@ -101,6 +106,7 @@ public class CalculadoraRiesgoAbandono {
                     return evaluacion.nivel() == NivelRiesgo.ALTO;
                 });
         if (entraEnAlto) {
+            salidas.registrar(clienteId, evaluacion, ahora);
             log.info("Cliente {} en riesgo alto de abandono (puntaje {}, {} días sin comprar): queda para "
                     + "seguimiento comercial", clienteId, evaluacion.puntaje().toPlainString(), evaluacion.diasSinComprar());
         }
