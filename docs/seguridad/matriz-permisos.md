@@ -15,6 +15,7 @@ Los permisos son la unidad de control de acceso. El API Gateway valida el permis
 | `SEGMENTOS_CONSULTAR` | Consultar segmentos, clientes por segmento e historial de segmentos del cliente |
 | `SEGMENTACION_CONFIGURAR` | Configurar criterios y reglas de segmentación |
 | `REPORTES_CONSULTAR` | Consultar los reportes de clientes: distribución (SCRUM-57), comportamiento de compra (SCRUM-58), panel de indicadores (SCRUM-59), comparativo entre periodos (SCRUM-62) y serie de KPIs (SCRUM-634) |
+| `KPI_METAS_CONFIGURAR` | Configurar la meta y el umbral de alerta de los KPIs para el semáforo de los dashboards (SCRUM-665, SCRUM-693). Se exige junto con `REPORTES_CONSULTAR` |
 | `REPORTES_EXPORTAR` | Exportar los reportes de clientes a CSV y PDF (SCRUM-60, SCRUM-482). Se exige junto con `REPORTES_CONSULTAR` |
 | `PUNTOS_CONSULTAR` | Consultar saldo y nivel de puntos |
 | `FIDELIZACION_CONFIGURAR` | Configurar reglas de puntos, niveles y ajustes manuales |
@@ -38,6 +39,7 @@ Los permisos son la unidad de control de acceso. El API Gateway valida el permis
 | `SEGMENTACION_CONFIGURAR` | ✅ | | |
 | `REPORTES_CONSULTAR` | ✅ | | ✅ |
 | `REPORTES_EXPORTAR` | ✅ | | ✅ |
+| `KPI_METAS_CONFIGURAR` | ✅ | | ✅ |
 | `PUNTOS_CONSULTAR` | ✅ | ✅ | ✅ |
 | `FIDELIZACION_CONFIGURAR` | ✅ | | |
 | `INTERACCIONES_CONSULTAR` | ✅ | ✅ | ✅ |
@@ -72,6 +74,7 @@ Las reglas se evalúan en este orden; la primera que coincide decide.
 | `/api/comportamiento/**` | GET | `INDICADORES_CONSULTAR` |
 | `/api/segmentacion/criterios` y `/api/segmentacion/criterios/**` | Todos | Rol `ADMINISTRADOR_CRM` **y** `SEGMENTACION_CONFIGURAR` (regla anterior a la genérica) |
 | `/api/segmentacion/clientes/*/historial-segmentos` | GET | `SEGMENTOS_CONSULTAR`; los métodos de escritura y las subrutas se deniegan antes de la regla genérica |
+| `/api/segmentacion/reportes/kpis/metas/*` | PUT, DELETE | `REPORTES_CONSULTAR` **y** `KPI_METAS_CONFIGURAR`: cambiar o quitar la meta de un KPI (SCRUM-693, regla anterior a la de los reportes). servicio-segmentacion lo vuelve a comprobar |
 | `/api/segmentacion/reportes/**` | GET | `REPORTES_CONSULTAR`: reportes de clientes, panel de indicadores y serie de KPIs (SCRUM-57, SCRUM-59, SCRUM-462, SCRUM-639, regla anterior a la genérica). Los métodos de escritura se deniegan |
 | `/api/segmentacion/**` | GET | `SEGMENTOS_CONSULTAR` |
 | `/api/segmentacion/**` | POST, PUT, PATCH, DELETE | `SEGMENTACION_CONFIGURAR` |
