@@ -493,7 +493,7 @@ class AccesoPorRolTest {
     void elDashboardComercialExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
         String ruta = "/api/segmentacion/reportes/dashboard-comercial";
         mvc.perform(get(ruta).header("Authorization",
-                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                        bearer("luis", "GERENTE_COMERCIAL", conDashboards(agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR")))))
                 .andExpect(pasaElControlDeAcceso());
         mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
                 .andExpect(status().isForbidden());
@@ -531,7 +531,7 @@ class AccesoPorRolTest {
     void elDashboardDeClientesExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
         String ruta = "/api/segmentacion/reportes/dashboard-clientes";
         mvc.perform(get(ruta).header("Authorization",
-                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                        bearer("luis", "GERENTE_COMERCIAL", conDashboards(agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR")))))
                 .andExpect(pasaElControlDeAcceso());
         // Criterio 4: sin el permiso de reportes, 403.
         mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
@@ -655,7 +655,7 @@ class AccesoPorRolTest {
     void elDashboardDeAtencionExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
         String ruta = "/api/segmentacion/reportes/dashboard-atencion";
         mvc.perform(get(ruta).header("Authorization",
-                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                        bearer("luis", "GERENTE_COMERCIAL", conDashboards(agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR")))))
                 .andExpect(pasaElControlDeAcceso());
         // El Agente tiene INTERACCIONES_CONSULTAR, pero no el permiso de reportes.
         mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
@@ -670,7 +670,7 @@ class AccesoPorRolTest {
     void elDashboardDeFidelizacionExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
         String ruta = "/api/segmentacion/reportes/dashboard-fidelizacion";
         mvc.perform(get(ruta).header("Authorization",
-                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                        bearer("luis", "GERENTE_COMERCIAL", conDashboards(agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR")))))
                 .andExpect(pasaElControlDeAcceso());
         // El Agente tiene PUNTOS_CONSULTAR, pero no el permiso de reportes.
         mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
@@ -743,6 +743,41 @@ class AccesoPorRolTest {
                 .andExpect(status().isForbidden());
     }
 
+    /** SCRUM-745: los cuatro permisos de dashboards (SCRUM-716). */
+    private static List<String> conDashboards(List<String> permisos) {
+        return agregar(agregar(agregar(agregar(permisos, "DASHBOARD_CLIENTES"), "DASHBOARD_COMERCIAL"),
+                "DASHBOARD_FIDELIZACION"), "DASHBOARD_ATENCION");
+    }
+
+    // --- Dashboards por rol (SCRUM-716, SCRUM-745) ---
+
+    @Test
+    void unRolSinElPermisoDeUnDashboardRecibe403AunqueConsulteLosReportes() throws Exception {
+        List<String> soloComercial = agregar(agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"), "DASHBOARD_COMERCIAL");
+        String gerente = bearer("luis", "GERENTE_COMERCIAL", soloComercial);
+        mvc.perform(get("/api/segmentacion/reportes/dashboard-comercial").header("Authorization", gerente))
+                .andExpect(pasaElControlDeAcceso());
+        for (String tipo : List.of("clientes", "fidelizacion", "atencion")) {
+            mvc.perform(get("/api/segmentacion/reportes/dashboard-" + tipo).header("Authorization", gerente))
+                    .andExpect(status().isForbidden());
+        }
+        // El permiso del dashboard no alcanza sin el de reportes.
+        mvc.perform(get("/api/segmentacion/reportes/dashboard-comercial").header("Authorization",
+                        bearer("ana", "AGENTE_ATENCION", agregar(PERMISOS_AGENTE, "DASHBOARD_COMERCIAL"))))
+                .andExpect(status().isForbidden());
+        // Exportar exige además el permiso del dashboard.
+        mvc.perform(get("/api/segmentacion/reportes/dashboard-atencion/exportar").header("Authorization",
+                        bearer("luis", "GERENTE_COMERCIAL", agregar(soloComercial, "REPORTES_EXPORTAR"))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/segmentacion/reportes/dashboard-comercial/exportar").header("Authorization",
+                        bearer("luis", "GERENTE_COMERCIAL", agregar(soloComercial, "REPORTES_EXPORTAR"))))
+                .andExpect(pasaElControlDeAcceso());
+        // Una ruta de dashboard desconocida se deniega.
+        mvc.perform(get("/api/segmentacion/reportes/dashboard-otro/exportar").header("Authorization",
+                        bearer("admin", "ADMINISTRADOR_CRM", conDashboards(conReportes(PERMISOS_ADMINISTRADOR)))))
+                .andExpect(status().isForbidden());
+    }
+
     private static List<String> conReportes(List<String> permisos) {
         return agregar(agregar(permisos, "REPORTES_CONSULTAR"), "REPORTES_EXPORTAR");
     }
@@ -756,7 +791,7 @@ class AccesoPorRolTest {
                 mvc.perform(get(ruta).header("Authorization", bearer("analista", "GERENTE_COMERCIAL", permisos)))
                         .andExpect(status().isForbidden());
             }
-            mvc.perform(get(ruta).header("Authorization", bearer("analista", "GERENTE_COMERCIAL", conReportes(List.of()))))
+            mvc.perform(get(ruta).header("Authorization", bearer("analista", "GERENTE_COMERCIAL", conDashboards(conReportes(List.of())))))
                     .andExpect(pasaElControlDeAcceso());
         }
         mvc.perform(post("/api/comportamiento/reportes/dashboard-pdf").header("Authorization", bearerAdministrador()))

@@ -14,6 +14,8 @@ interface Enlace {
   ruta: string;
   icono: string;
   permiso?: string;
+  /** SCRUM-744: permisos que se exigen todos, como en los dashboards (SCRUM-716). */
+  permisos?: string[];
   exacto?: boolean;
 }
 
@@ -43,13 +45,13 @@ const GRUPOS: Grupo[] = [
       { texto: 'Reportes programados', ruta: '/analisis/programaciones', icono: 'compras', permiso: Permisos.REPORTES_PROGRAMAR },
       { texto: 'Panel de indicadores', ruta: '/analisis/panel', icono: 'inicio', permiso: Permisos.REPORTES_CONSULTAR },
       { texto: 'Indicadores clave', ruta: '/analisis/kpis', icono: 'inicio', permiso: Permisos.REPORTES_CONSULTAR },
-      { texto: 'Dashboard de clientes', ruta: '/analisis/dashboard-clientes', icono: 'usuarios', permiso: Permisos.REPORTES_CONSULTAR },
+      { texto: 'Dashboard de clientes', ruta: '/analisis/dashboard-clientes', icono: 'usuarios', permisos: [Permisos.REPORTES_CONSULTAR, Permisos.DASHBOARD_CLIENTES] },
       { texto: 'Retención por cohortes', ruta: '/analisis/cohortes', icono: 'cohortes', permiso: Permisos.INDICADORES_CONSULTAR },
       { texto: 'Comportamiento de compra', ruta: '/analisis/comportamiento', icono: 'compras', permiso: Permisos.REPORTES_CONSULTAR },
-      { texto: 'Dashboard comercial', ruta: '/analisis/dashboard-comercial', icono: 'compras', permiso: Permisos.REPORTES_CONSULTAR },
-      { texto: 'Dashboard de fidelización', ruta: '/analisis/dashboard-fidelizacion', icono: 'fidelizacion', permiso: Permisos.REPORTES_CONSULTAR },
+      { texto: 'Dashboard comercial', ruta: '/analisis/dashboard-comercial', icono: 'compras', permisos: [Permisos.REPORTES_CONSULTAR, Permisos.DASHBOARD_COMERCIAL] },
+      { texto: 'Dashboard de fidelización', ruta: '/analisis/dashboard-fidelizacion', icono: 'fidelizacion', permisos: [Permisos.REPORTES_CONSULTAR, Permisos.DASHBOARD_FIDELIZACION] },
       { texto: 'Comparativo entre periodos', ruta: '/analisis/comparativo', icono: 'cohortes', permiso: Permisos.REPORTES_CONSULTAR },
-      { texto: 'Dashboard de atención', ruta: '/analisis/dashboard-atencion', icono: 'interacciones', permiso: Permisos.REPORTES_CONSULTAR },
+      { texto: 'Dashboard de atención', ruta: '/analisis/dashboard-atencion', icono: 'interacciones', permisos: [Permisos.REPORTES_CONSULTAR, Permisos.DASHBOARD_ATENCION] },
       { texto: 'Metas de los KPIs', ruta: '/analisis/metas-kpi', icono: 'revision', permiso: Permisos.KPI_METAS_CONFIGURAR },
     ],
   },
@@ -273,6 +275,7 @@ export class LayoutComponent implements OnInit {
     return GRUPOS.map((grupo) => ({
       ...grupo,
       enlaces: grupo.enlaces.filter((enlace) => (!enlace.permiso || permisos.includes(enlace.permiso)) &&
+        (enlace.permisos ?? []).every((p) => permisos.includes(p)) &&
         (enlace.permiso !== Permisos.SEGMENTACION_CONFIGURAR || this.auth.sesion()?.rol === 'ADMINISTRADOR_CRM')),
     })).filter((grupo) => grupo.enlaces.length > 0);
   });

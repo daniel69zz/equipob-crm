@@ -16,6 +16,10 @@ Los permisos son la unidad de control de acceso. El API Gateway valida el permis
 | `SEGMENTACION_CONFIGURAR` | Configurar criterios y reglas de segmentación |
 | `REPORTES_CONSULTAR` | Consultar los reportes de clientes: distribución (SCRUM-57), comportamiento de compra (SCRUM-58), panel de indicadores (SCRUM-59), comparativo entre periodos (SCRUM-62) y serie de KPIs (SCRUM-634) |
 | `KPI_METAS_CONFIGURAR` | Configurar la meta y el umbral de alerta de los KPIs para el semáforo de los dashboards (SCRUM-665, SCRUM-693). Se exige junto con `REPORTES_CONSULTAR` |
+| `DASHBOARD_CLIENTES` | Ver el dashboard de clientes (SCRUM-661). Se exige junto con `REPORTES_CONSULTAR` (SCRUM-716) |
+| `DASHBOARD_COMERCIAL` | Ver el dashboard comercial (SCRUM-662). Se exige junto con `REPORTES_CONSULTAR` (SCRUM-716) |
+| `DASHBOARD_FIDELIZACION` | Ver el dashboard de fidelización (SCRUM-663). Se exige junto con `REPORTES_CONSULTAR` (SCRUM-716) |
+| `DASHBOARD_ATENCION` | Ver el dashboard de atención (SCRUM-664). Se exige junto con `REPORTES_CONSULTAR` (SCRUM-716) |
 | `REPORTES_EXPORTAR` | Exportar los reportes de clientes a CSV y PDF (SCRUM-60, SCRUM-482). Se exige junto con `REPORTES_CONSULTAR` |
 | `PUNTOS_CONSULTAR` | Consultar saldo y nivel de puntos |
 | `FIDELIZACION_CONFIGURAR` | Configurar reglas de puntos, niveles y ajustes manuales |
@@ -40,6 +44,10 @@ Los permisos son la unidad de control de acceso. El API Gateway valida el permis
 | `REPORTES_CONSULTAR` | ✅ | | ✅ |
 | `REPORTES_EXPORTAR` | ✅ | | ✅ |
 | `KPI_METAS_CONFIGURAR` | ✅ | | ✅ |
+| `DASHBOARD_CLIENTES` | ✅ | | ✅ |
+| `DASHBOARD_COMERCIAL` | ✅ | | ✅ |
+| `DASHBOARD_FIDELIZACION` | ✅ | | ✅ |
+| `DASHBOARD_ATENCION` | ✅ | | ✅ |
 | `PUNTOS_CONSULTAR` | ✅ | ✅ | ✅ |
 | `FIDELIZACION_CONFIGURAR` | ✅ | | |
 | `INTERACCIONES_CONSULTAR` | ✅ | ✅ | ✅ |
@@ -76,6 +84,8 @@ Las reglas se evalúan en este orden; la primera que coincide decide.
 | `/api/comportamiento/**` | GET | `INDICADORES_CONSULTAR` |
 | `/api/segmentacion/criterios` y `/api/segmentacion/criterios/**` | Todos | Rol `ADMINISTRADOR_CRM` **y** `SEGMENTACION_CONFIGURAR` (regla anterior a la genérica) |
 | `/api/segmentacion/clientes/*/historial-segmentos` | GET | `SEGMENTOS_CONSULTAR`; los métodos de escritura y las subrutas se deniegan antes de la regla genérica |
+| `/api/segmentacion/reportes/dashboard-{clientes,comercial,fidelizacion,atencion}` | GET | `REPORTES_CONSULTAR` **y** el permiso del dashboard (`DASHBOARD_CLIENTES`, `DASHBOARD_COMERCIAL`, `DASHBOARD_FIDELIZACION` o `DASHBOARD_ATENCION`) (SCRUM-716, SCRUM-743); regla anterior a la de los reportes. servicio-segmentacion lo vuelve a comprobar |
+| `/api/segmentacion/reportes/dashboard-*/exportar` | GET | Lo mismo **y** `REPORTES_EXPORTAR` (SCRUM-667, SCRUM-716); un dashboard desconocido se deniega |
 | `/api/segmentacion/reportes/kpis/metas/*` | PUT, DELETE | `REPORTES_CONSULTAR` **y** `KPI_METAS_CONFIGURAR`: cambiar o quitar la meta de un KPI (SCRUM-693, regla anterior a la de los reportes). servicio-segmentacion lo vuelve a comprobar |
 | `/api/segmentacion/reportes/alertas-kpi/*/leida` | POST | `REPORTES_CONSULTAR`: marcar como leída una alerta de KPI en rojo (SCRUM-666, SCRUM-702); regla anterior a la que deniega las escrituras bajo los reportes |
 | `/api/segmentacion/reportes/**` | GET | `REPORTES_CONSULTAR`: reportes de clientes, panel de indicadores y serie de KPIs (SCRUM-57, SCRUM-59, SCRUM-462, SCRUM-639, regla anterior a la genérica). Los métodos de escritura se deniegan |

@@ -10,6 +10,9 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.Arrays;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Comprueba en el propio servicio el permiso de los reportes (SCRUM-462), además del control del
@@ -25,6 +28,9 @@ import java.util.Arrays;
 public class PermisoReportes implements WebMvcConfigurer {
 
     static final String PERMISO = "REPORTES_CONSULTAR";
+    /** SCRUM-743: los cuatro dashboards de KPIs y su exportación. */
+    static final Pattern DASHBOARD = Pattern.compile(
+            "/api/segmentacion/reportes/dashboard-(clientes|comercial|fidelizacion|atencion)(/exportar)?");
 
     @Override
     public void addInterceptors(InterceptorRegistry registro) {
@@ -43,6 +49,14 @@ public class PermisoReportes implements WebMvcConfigurer {
             if (permisos == null || Arrays.stream(permisos.split(",")).map(String::strip).noneMatch(PERMISO::equals)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "Su rol no tiene permiso para consultar los reportes de clientes");
+            }
+            // SCRUM-743: cada dashboard exige su propio permiso (SCRUM-716), también al exportarlo.
+            Matcher dashboard = DASHBOARD.matcher(solicitud.getRequestURI());
+            if (dashboard.matches()) {
+                String requerido = "DASHBOARD_" + dashboard.group(1).toUpperCase(Locale.ROOT);
+                if (Arrays.stream(permisos.split(",")).map(String::strip).noneMatch(requerido::equals)) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Su rol no tiene permiso para ver este dashboard");
+                }
             }
             if (solicitud.getRequestURI().matches("/api/segmentacion/reportes/dashboard-[^/]+/exportar")
                     && Arrays.stream(permisos.split(",")).map(String::strip).noneMatch("REPORTES_EXPORTAR"::equals)) {

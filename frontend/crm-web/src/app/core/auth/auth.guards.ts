@@ -9,7 +9,8 @@ export const autenticadoGuard: CanActivateFn = () => {
 };
 
 /**
- * Exige el permiso indicado en la ruta: `data: { permiso: 'USUARIOS_ADMINISTRAR' }`.
+ * Exige el permiso indicado en la ruta: `data: { permiso: 'USUARIOS_ADMINISTRAR' }`, o todos los de
+ * `data: { permisos: [...] }` (SCRUM-744: un dashboard exige el permiso de reportes y el suyo).
  * Sin el permiso, envía a la pantalla de acceso denegado.
  */
 export const permisoGuard: CanActivateFn = (ruta) => {
@@ -19,7 +20,8 @@ export const permisoGuard: CanActivateFn = (ruta) => {
     return router.createUrlTree(['/login']);
   }
   const permiso = ruta.data['permiso'] as string | undefined;
-  return !permiso || auth.tienePermiso(permiso) ? true : router.createUrlTree(['/acceso-denegado']);
+  const requeridos = (ruta.data['permisos'] as string[] | undefined) ?? (permiso ? [permiso] : []);
+  return requeridos.every((p) => auth.tienePermiso(p)) ? true : router.createUrlTree(['/acceso-denegado']);
 };
 
 /** Evita mostrar el inicio de sesión a quien ya tiene una sesión vigente. */

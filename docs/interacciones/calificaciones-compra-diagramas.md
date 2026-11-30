@@ -16,11 +16,6 @@ classDiagram
         filtro ruta = compra.calificada
         +entregar(suscripcion, mensaje)
     }
-    class ReceptorCalificaciones {
-        <<RabbitMQ>>
-        cola crm.interacciones.calificaciones
-        +recibir(mensaje)
-    }
     class IngestaCalificaciones {
         <<SCRUM-646>>
         +recibir(contenido)
@@ -99,7 +94,6 @@ classDiagram
     }
 
     SuscriptorPubSub --> IngestaCalificaciones
-    ReceptorCalificaciones --> IngestaCalificaciones
     IngestaCalificaciones --> LectorCalificaciones
     LectorCalificaciones ..> EventoCalificacion : crea
     LectorCalificaciones ..> EventoInvalidoException : lanza

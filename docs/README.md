@@ -14,6 +14,7 @@
 
 - [Simulación de segmentación (SCRUM-29)](segmentacion/simulacion.md): flujo, contrato, límites y nueve subtareas; [diagramas](segmentacion/simulacion-diagramas.md) y [verificación](segmentacion/simulacion-verificacion.md).
 - [Alertas de KPIs en rojo (SCRUM-666)](segmentacion/alertas-kpi.md): alerta al pasar a rojo tras el cálculo diario sin duplicarla, campana con marcar como leída, correo a los gerentes y diagramas ([diagramas](segmentacion/alertas-kpi-diagramas.md)).
+- [Dashboards por rol (SCRUM-716)](seguridad/dashboards-por-rol.md): un permiso por dashboard que el administrador asigna a cada rol, 403 y menú sin los dashboards no permitidos, auditoría del cambio y diagramas ([diagramas](seguridad/dashboards-por-rol-diagramas.md)).
 - [Clientes que componen un KPI (SCRUM-714)](segmentacion/clientes-kpi.md): «Ver clientes» desde las tarjetas de KPI, lista paginada del numerador con enlace a la ficha, filtros de periodo y segmento, «sin clientes» y diagramas ([diagramas](segmentacion/clientes-kpi-diagramas.md)).
 
 - [Consulta de preferencias (SCRUM-43)](preferencias/consulta-preferencias.md): pantalla, acceso por rol, integración y pruebas; [diagramas](preferencias/consulta-diagramas.md).

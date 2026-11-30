@@ -53,7 +53,7 @@ class DashboardComercialIntegracionTest {
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
     private static final String RUTA = "/api/segmentacion/reportes/dashboard-comercial";
-    private static final String PERMISOS_ANALISTA = "CLIENTE_CONSULTAR,SEGMENTOS_CONSULTAR,REPORTES_CONSULTAR";
+    private static final String PERMISOS_ANALISTA = "CLIENTE_CONSULTAR,SEGMENTOS_CONSULTAR,REPORTES_CONSULTAR,DASHBOARD_COMERCIAL";
     private static final LocalDate DIA = LocalDate.of(2026, 11, 28);
     private static final OffsetDateTime HASTA = OffsetDateTime.parse("2026-11-29T00:00:00-04:00");
     private static final OffsetDateTime DESDE = HASTA.minusDays(30);

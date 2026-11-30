@@ -10,22 +10,16 @@ abrir este archivo, y para adjuntarlos a la historia en Jira se exportan como im
 classDiagram
     direction LR
 
-    class ConfiguracionRabbit {
-        <<SCRUM-724>>
-        +politicaReintentos(maxIntentos)
-        +mensajesMuertos(rabbit) RepublishMessageRecoverer
-    }
     class RecursosPubSub {
         <<SCRUM-724>>
+        suscripción crm.interacciones.calificaciones
         RetryPolicy 2 a 60 s
         DeadLetterPolicy 5 entregas
+        tópico crm.interacciones.calificaciones.respaldo
     }
     class SuscriptorPubSub {
         +entregar(suscripcion, mensaje)
-    }
-    class ReceptorCalificaciones {
-        <<RabbitMQ>>
-        +recibir(mensaje)
+        ack, nack o copia al respaldo con causa
     }
     class IngestaCalificaciones {
         maxIntentos = 5
@@ -64,9 +58,7 @@ classDiagram
         reprocesado_por, resultado_reproceso
     }
 
-    ConfiguracionRabbit ..> ReceptorCalificaciones : reintentos
     RecursosPubSub ..> SuscriptorPubSub : suscripción
-    ReceptorCalificaciones --> IngestaCalificaciones
     SuscriptorPubSub --> IngestaCalificaciones
     IngestaCalificaciones --> BitacoraCalificaciones
     BitacoraCalificaciones --> evento_calificacion
@@ -82,11 +74,11 @@ classDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    participant B as Broker (RabbitMQ o Pub/Sub)
+    participant B as Pub/Sub (crm.interacciones.calificaciones)
     participant Ing as IngestaCalificaciones
     participant Bit as BitacoraCalificaciones
     participant Per as servicio-perfil
-    participant R as Respaldo (mensajes muertos)
+    participant R as Tópico de respaldo (mensajes muertos)
 
     loop intentos 1 a 4
         B->>Ing: entrega
@@ -94,15 +86,15 @@ sequenceDiagram
         Ing->>Per: buscar cliente
         Per--xIng: no responde
         Ing->>Bit: FALLIDO, intento n
-        Ing-->>B: error, reintentar
-        B->>B: espera creciente
+        Ing-->>B: nack
+        B->>B: espera creciente de 2 a 60 s
     end
     B->>Ing: entrega 5
     Ing->>Per: buscar cliente
     Per--xIng: no responde
     Ing->>Bit: FALLIDO con muerto_en y motivo
     Ing-->>B: rechazo sin reintentos
-    B->>R: mensaje con el motivo
+    B->>R: copia con el atributo causa y ack
 ```
 
 ### Reproceso desde mensajes muertos (criterios 3 y 4)

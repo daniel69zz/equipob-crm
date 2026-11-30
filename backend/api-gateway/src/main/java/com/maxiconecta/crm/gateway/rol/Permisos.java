@@ -31,6 +31,14 @@ public final class Permisos {
      * Administrador de CRM; se exige junto con REPORTES_CONSULTAR.
      */
     public static final String KPI_METAS_CONFIGURAR = "KPI_METAS_CONFIGURAR";
+    /**
+     * SCRUM-743: qué roles ven cada dashboard de KPIs (SCRUM-716). Se exigen junto con REPORTES_CONSULTAR, para la
+     * consulta y para la exportación del dashboard.
+     */
+    public static final String DASHBOARD_CLIENTES = "DASHBOARD_CLIENTES";
+    public static final String DASHBOARD_COMERCIAL = "DASHBOARD_COMERCIAL";
+    public static final String DASHBOARD_FIDELIZACION = "DASHBOARD_FIDELIZACION";
+    public static final String DASHBOARD_ATENCION = "DASHBOARD_ATENCION";
     /** SCRUM-520: parámetros generales del CRM (SCRUM-65), solo el Administrador de CRM. */
     public static final String PARAMETROS_CONFIGURAR = "PARAMETROS_CONFIGURAR";
     public static final String PUNTOS_CONSULTAR = "PUNTOS_CONSULTAR";

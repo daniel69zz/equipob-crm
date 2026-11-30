@@ -45,7 +45,8 @@ class FiltrosDashboardsIntegracionTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
-    private static final String PERMISOS = "REPORTES_CONSULTAR,REPORTES_EXPORTAR";
+    private static final String PERMISOS = "REPORTES_CONSULTAR,REPORTES_EXPORTAR,DASHBOARD_CLIENTES,DASHBOARD_COMERCIAL,"
+            + "DASHBOARD_FIDELIZACION,DASHBOARD_ATENCION";
     private static final String DESDE = "2026-11-01", HASTA = "2026-11-10";
 
     @BeforeEach void preparar() {
@@ -133,6 +134,19 @@ class FiltrosDashboardsIntegracionTest {
         mvc.perform(get(ruta).header("X-Usuario", "analista").header("X-Usuario-Permisos", PERMISOS)
                 .param("desde", DESDE).param("hasta", HASTA)).andExpect(status().isServiceUnavailable());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM auditoria.evento WHERE operacion='REPORTE_EXPORTADO'", Long.class)).isEqualTo(anteriores);
+    }
+
+    // SCRUM-745: cada dashboard exige su permiso (SCRUM-716), también en el servicio.
+    @Test void cadaDashboardExigeSuPermisoAdemasDelDeReportes() throws Exception {
+        for (String tipo : java.util.List.of("clientes", "comercial", "fidelizacion", "atencion")) {
+            consulta(tipo, "VIP", "REPORTES_CONSULTAR").andExpect(status().isForbidden());
+        }
+        consulta("comercial", "VIP", "REPORTES_CONSULTAR,DASHBOARD_COMERCIAL").andExpect(status().isOk());
+        consulta("atencion", "VIP", "REPORTES_CONSULTAR,DASHBOARD_COMERCIAL").andExpect(status().isForbidden());
+        mvc.perform(get("/api/segmentacion/reportes/dashboard-atencion/exportar").header("X-Usuario", "analista")
+                        .header("X-Usuario-Permisos", "REPORTES_CONSULTAR,REPORTES_EXPORTAR,DASHBOARD_COMERCIAL")
+                        .param("desde", DESDE).param("hasta", HASTA))
+                .andExpect(status().isForbidden());
     }
 
     private org.springframework.test.web.servlet.ResultActions consulta(String tipo, String segmento, String permisos) throws Exception {
