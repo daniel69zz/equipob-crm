@@ -10,6 +10,7 @@ import { Permisos } from './core/auth/sesion';
 import { RetencionCohortesComponent } from './features/analisis/retencion-cohortes.component';
 import { ReporteComportamientoComponent } from './features/analisis/reporte-comportamiento.component';
 import { DashboardComercialComponent } from './features/analisis/dashboard-comercial.component';
+import { DashboardFidelizacionComponent } from './features/analisis/dashboard-fidelizacion.component';
 import { PanelIndicadoresComponent } from './features/analisis/panel-indicadores.component';
 import { IndicadoresClaveComponent } from './features/analisis/indicadores-clave.component';
 import { DashboardClientesComponent } from './features/analisis/dashboard-clientes.component';
@@ -203,6 +204,13 @@ export const routes: Routes = [
       {
         path: 'analisis/dashboard-comercial',
         component: DashboardComercialComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-663: dashboard de fidelización, con el permiso de los reportes.
+      {
+        path: 'analisis/dashboard-fidelizacion',
+        component: DashboardFidelizacionComponent,
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
       },
