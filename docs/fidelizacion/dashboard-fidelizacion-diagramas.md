@@ -97,7 +97,7 @@ sequenceDiagram
     else con permiso
         GW->>Seg: con la identidad
         Seg->>Fid: dashboard-fidelizacion del periodo
-        Fid->>Fid: emitidos, redimidos, revertidos, caducados y ajustes; clientes por nivel
+        Fid->>Fid: emitidos, redimidos, revertidos, caducados y ajustes, y clientes por nivel
         Fid-->>Seg: datos
         Seg->>Fid: dashboard-fidelizacion del periodo anterior
         Fid-->>Seg: datos

@@ -62,11 +62,15 @@ sin compras y volver a ALTO crea un UUID nuevo. Los riesgos ya existentes al mig
 se notifican retroactivamente. Un rollback revierte también la salida.
 
 La tabla `comportamiento.salida_riesgo_abandono` conserva los estados PENDIENTE,
-ERROR y PUBLICADO. El publicador trabaja después del commit, con bloqueos de fila
+ERROR, MUERTO y PUBLICADO. El publicador trabaja después del commit, con bloqueos de fila
 `FOR UPDATE SKIP LOCKED`, una transacción por mensaje y tiempo de espera acotado.
-Un error incrementa los intentos y programa una espera exponencial desde 5 segundos
-hasta una hora, sin límite de reintentos ni descarte automático. Una salida pendiente
-anterior del mismo cliente bloquea las siguientes, sin bloquear las de otros clientes.
+Un error incrementa los intentos y programa una espera creciente (5, 10, 20 y 40 segundos).
+Al quinto intento fallido el aviso pasa a MUERTO (mensajes muertos, SCRUM-712) con el
+motivo en `ultimo_error` y el publicador ya no lo intenta; el administrador puede
+reprocesarlo desde el panel de monitoreo de la integración (SCRUM-713), con el mismo
+`idEvento`. Una salida pendiente o con ERROR anterior del mismo cliente bloquea las
+siguientes, sin bloquear las de otros clientes; una en MUERTO ya no las bloquea.
+Ver [reintentos y mensajes muertos](../mensajeria/reintentos-mensajes-muertos.md).
 
 Entrega **al menos una vez**: una caída después de publicar y antes de guardar la
 confirmación puede repetir el mismo UUID. Marketplace y Ventas deduplica por
