@@ -24,6 +24,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import static com.maxiconecta.crm.gateway.rol.Permisos.AUDITORIA_CONSULTAR;
+import static com.maxiconecta.crm.gateway.rol.Permisos.DASHBOARD_FIDELIZACION;
+import static com.maxiconecta.crm.gateway.rol.Permisos.DASHBOARD_COMERCIAL;
+import static com.maxiconecta.crm.gateway.rol.Permisos.DASHBOARD_CLIENTES;
+import static com.maxiconecta.crm.gateway.rol.Permisos.DASHBOARD_ATENCION;
 import static com.maxiconecta.crm.gateway.rol.Permisos.CLIENTE_CONSULTAR;
 import static com.maxiconecta.crm.gateway.rol.Permisos.CLIENTE_EDITAR;
 import static com.maxiconecta.crm.gateway.rol.Permisos.EVENTOS_REPROCESAR;
@@ -166,10 +170,25 @@ public class SecurityConfig {
                         // SCRUM-693: cambiar o quitar la meta y el umbral de un KPI (SCRUM-665) exige ademas
                         // KPI_METAS_CONFIGURAR; consultarlas sigue la regla GET de los reportes. Va antes de esa
                         // regla, que deniega las escrituras bajo /api/segmentacion/reportes/**.
-                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-*/exportar")
-                            .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
-                                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(REPORTES_CONSULTAR),
-                                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(REPORTES_EXPORTAR)))
+                        // SCRUM-743: cada dashboard exige su permiso (SCRUM-716), ademas de REPORTES_CONSULTAR, y
+                        // REPORTES_EXPORTAR para exportarlo. Va antes de la regla generica de los reportes.
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-clientes/exportar")
+                            .access(dashboard(DASHBOARD_CLIENTES, REPORTES_EXPORTAR))
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-comercial/exportar")
+                            .access(dashboard(DASHBOARD_COMERCIAL, REPORTES_EXPORTAR))
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-fidelizacion/exportar")
+                            .access(dashboard(DASHBOARD_FIDELIZACION, REPORTES_EXPORTAR))
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-atencion/exportar")
+                            .access(dashboard(DASHBOARD_ATENCION, REPORTES_EXPORTAR))
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-*/exportar").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-clientes")
+                            .access(dashboard(DASHBOARD_CLIENTES))
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-comercial")
+                            .access(dashboard(DASHBOARD_COMERCIAL))
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-fidelizacion")
+                            .access(dashboard(DASHBOARD_FIDELIZACION))
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-atencion")
+                            .access(dashboard(DASHBOARD_ATENCION))
                         .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/kpis/recalculo")
                             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasRole("ADMINISTRADOR_CRM"),
@@ -243,6 +262,24 @@ public class SecurityConfig {
                 .addFilterBefore(new AuditoriaAccesoFilter(auditoriaService), JwtAuthenticationFilter.class)
                 .addFilterAfter(new IdentidadHeadersFilter(), AuthorizationFilter.class);
         return http.build();
+    }
+
+    /**
+     * SCRUM-743: un dashboard de KPIs (SCRUM-716) exige REPORTES_CONSULTAR, su propio permiso y, si se pide, uno más
+     * (REPORTES_EXPORTAR para exportarlo).
+     */
+    private static org.springframework.security.authorization.AuthorizationManager<
+            org.springframework.security.web.access.intercept.RequestAuthorizationContext> dashboard(String... permisos) {
+        java.util.List<org.springframework.security.authorization.AuthorizationManager<
+                org.springframework.security.web.access.intercept.RequestAuthorizationContext>> requeridos =
+                new java.util.ArrayList<>();
+        requeridos.add(org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(REPORTES_CONSULTAR));
+        for (String permiso : permisos) {
+            requeridos.add(org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(permiso));
+        }
+        @SuppressWarnings("unchecked")
+        var arreglo = requeridos.toArray(new org.springframework.security.authorization.AuthorizationManager[0]);
+        return org.springframework.security.authorization.AuthorizationManagers.allOf(arreglo);
     }
 
     private static void escribirError(ObjectMapper objectMapper, HttpServletRequest solicitud,
