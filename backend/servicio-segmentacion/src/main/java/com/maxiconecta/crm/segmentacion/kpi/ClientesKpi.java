@@ -53,13 +53,18 @@ public class ClientesKpi {
 
     public Detalle consultar(CodigoKpi codigo, LocalDate desde, LocalDate hasta, String segmento, int pagina,
                              int tamanio) {
+        return consultar(codigo, desde, hasta, segmento, pagina, tamanio, false);
+    }
+
+    public Detalle consultar(CodigoKpi codigo, LocalDate desde, LocalDate hasta, String segmento, int pagina,
+                             int tamanio, boolean soloClientesDelPeriodo) {
         OffsetDateTime inicio = desde.atStartOfDay(zona).toOffsetDateTime();
         OffsetDateTime fin = hasta.plusDays(1).atStartOfDay(zona).toOffsetDateTime();
         String nombre = jdbc.queryForObject("SELECT nombre FROM segmentacion.kpi_definicion WHERE codigo = :codigo",
                 new MapSqlParameterSource("codigo", codigo.name()), String.class);
         List<String> segmentos = jdbc.queryForList(
                 "SELECT DISTINCT segmento FROM segmentacion.segmento_cliente ORDER BY segmento", Map.of(), String.class);
-        Optional<List<ClienteKpi>> clientes = fuente.clientes(codigo, inicio, fin);
+        Optional<List<ClienteKpi>> clientes = soloClientesDelPeriodo ? fuente.clientes(codigo, inicio, fin, true) : fuente.clientes(codigo, inicio, fin);
         if (clientes.isEmpty()) {
             return new Detalle(codigo.name(), nombre, VALOR.get(codigo), desde, hasta, segmento, segmentos, false, 0,
                     pagina, tamanio, List.of(), true);

@@ -29,7 +29,9 @@ public class ExportacionDashboardPdf {
                         List.of("Segmento", datos.segmento() == null ? "Todos los segmentos" : datos.segmento())));
         List<List<String>> indicadores = new ArrayList<>();
         for (Indicador i : datos.indicadores()) {
-            indicadores.add(List.of(i.nombre(), valor(i.valor(), i.unidad()), valor(i.anterior(), i.unidad()), valor(i.variacion(), i.unidad())));
+            String variacion = "PORCENTAJE".equals(i.unidad()) && i.variacion() != null
+                    ? DocumentoPdf.numero(i.variacion(), false) + " pp" : valor(i.variacion(), i.unidad());
+            indicadores.add(List.of(i.nombre(), valor(i.valor(), i.unidad()), valor(i.anterior(), i.unidad()), variacion));
         }
         documento.seccion("Indicadores").tabla(List.of("Indicador", "Valor", "Anterior", "Variación"),
                 new float[]{3, 1.4f, 1.4f, 1.4f}, new boolean[]{false, true, true, true}, indicadores);

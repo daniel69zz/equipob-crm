@@ -37,6 +37,10 @@ public class FuenteClientesKpi {
     }
 
     public Optional<List<ClienteKpi>> clientes(CodigoKpi codigo, OffsetDateTime desde, OffsetDateTime hasta) {
+        return clientes(codigo, desde, hasta, false);
+    }
+
+    public Optional<List<ClienteKpi>> clientes(CodigoKpi codigo, OffsetDateTime desde, OffsetDateTime hasta, boolean soloClientesDelPeriodo) {
         RestClient cliente;
         String servicio;
         switch (codigo) {
@@ -46,8 +50,12 @@ public class FuenteClientesKpi {
         }
         try {
             return Optional.ofNullable(cliente.get()
-                    .uri(uri -> uri.path("/api/" + servicio + "/reportes/kpis/" + codigo.name() + "/clientes")
-                            .queryParam("desde", desde).queryParam("hasta", hasta).build())
+                    .uri(uri -> {
+                        var ruta = uri.path("/api/" + servicio + "/reportes/kpis/" + codigo.name() + "/clientes")
+                                .queryParam("desde", desde).queryParam("hasta", hasta);
+                        if (soloClientesDelPeriodo) ruta.queryParam("soloClientesDelPeriodo", true);
+                        return ruta.build();
+                    })
                     .retrieve().body(new ParameterizedTypeReference<List<ClienteKpi>>() { }));
         } catch (RestClientException ex) {
             log.warn("No se pudieron consultar los clientes de {} en {} ({})", codigo, servicio,

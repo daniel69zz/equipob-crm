@@ -30,6 +30,7 @@ export interface FiltroDetalle {
   hasta: string;
   segmento: string;
   pagina: number;
+  soloClientesDelPeriodo?: boolean;
 }
 
 /** SCRUM-734: clientes que componen un KPI (SCRUM-714). */
@@ -44,6 +45,7 @@ export class ClientesKpiService {
         params = params.set(clave, filtro[clave]);
       }
     }
+    if (filtro.soloClientesDelPeriodo) params = params.set('soloClientesDelPeriodo', true);
     return this.http.get<DetalleKpi>(`/api/segmentacion/reportes/kpis/${codigo}/clientes`, { params });
   }
 }

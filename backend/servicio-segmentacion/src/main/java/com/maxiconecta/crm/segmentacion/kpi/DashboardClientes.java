@@ -69,7 +69,7 @@ public class DashboardClientes {
                 tendencia(fotos, fecha));
     }
 
-    /** SCRUM-705: para un rango arbitrario se recalcula K1; nunca se filtran fotograf?as globales por segmento. */
+    /** SCRUM-705: para un rango arbitrario se recalcula K1; nunca se filtran fotografías globales por segmento. */
     public Dashboard consultar(FiltroDashboard filtro, List<Long> clientes) {
         OffsetDateTime desde = filtro.desde().atStartOfDay(zona).toOffsetDateTime();
         OffsetDateTime hasta = filtro.hasta().plusDays(1).atStartOfDay(zona).toOffsetDateTime();
@@ -81,7 +81,7 @@ public class DashboardClientes {
         List<Tarjeta> tarjetas = List.of(
                 deClientes("ACTIVOS", "Clientes activos", actuales.map(FuentesKpis.Clientes::activos), anteriores.map(FuentesKpis.Clientes::activos)),
                 deClientes("NUEVOS", "Clientes nuevos", actuales.map(FuentesKpis.Clientes::nuevos), anteriores.map(FuentesKpis.Clientes::nuevos)),
-                fraccion("K1", "Tasa de retenci?n", Sentido.SUBE, ahora.map(FuentesKpis.Comportamiento::retencion), antes.map(FuentesKpis.Comportamiento::retencion)),
+                fraccion("K1", "Tasa de retención", Sentido.SUBE, ahora.map(FuentesKpis.Comportamiento::retencion), antes.map(FuentesKpis.Comportamiento::retencion)),
                 fraccion("K2", "Tasa de riesgo de abandono", Sentido.BAJA, ahora.map(FuentesKpis.Comportamiento::riesgoAbandono), antes.map(FuentesKpis.Comportamiento::riesgoAbandono)));
         List<PuntoMes> meses = new ArrayList<>();
         for (YearMonth mes = YearMonth.from(filtro.desde()); !mes.isAfter(YearMonth.from(filtro.hasta())); mes = mes.plusMonths(1)) {

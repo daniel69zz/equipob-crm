@@ -43,7 +43,8 @@ public class ClientesKpiController {
                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                         @RequestParam(required = false) String segmento,
                                         @RequestParam(defaultValue = "0") int pagina,
-                                        @RequestParam(defaultValue = "20") int tamanio) {
+                                        @RequestParam(defaultValue = "20") int tamanio,
+                                        @RequestParam(defaultValue = "false") boolean soloClientesDelPeriodo) {
         CodigoKpi kpi;
         try {
             kpi = CodigoKpi.valueOf(codigo.strip().toUpperCase(Locale.ROOT));
@@ -60,6 +61,7 @@ public class ClientesKpiController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Paginación inválida");
         }
         String filtro = segmento == null || segmento.isBlank() ? null : segmento.strip();
-        return clientes.consultar(kpi, inicio, fin, filtro, pagina, tamanio);
+        return soloClientesDelPeriodo ? clientes.consultar(kpi, inicio, fin, filtro, pagina, tamanio, true)
+                : clientes.consultar(kpi, inicio, fin, filtro, pagina, tamanio);
     }
 }

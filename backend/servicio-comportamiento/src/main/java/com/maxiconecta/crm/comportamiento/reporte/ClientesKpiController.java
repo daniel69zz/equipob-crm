@@ -73,13 +73,18 @@ public class ClientesKpiController {
     @Transactional(readOnly = true)
     public List<ClienteKpi> clientes(@PathVariable String codigo,
                                      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime desde,
-                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime hasta) {
+                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime hasta,
+                                     @RequestParam(defaultValue = "false") boolean soloClientesDelPeriodo) {
         String consulta = CONSULTAS.get(codigo);
         if (consulta == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El KPI " + codigo + " no sale de las compras");
         }
         if (!desde.isBefore(hasta)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "desde debe ser anterior a hasta");
+        }
+        if ("K2".equals(codigo) && soloClientesDelPeriodo) {
+            consulta += " AND EXISTS (SELECT 1 FROM comportamiento.compra c WHERE c.id_cliente = riesgo_abandono_cliente.cliente_id "
+                    + "AND c.monto_total - c.monto_revertido > 0 AND c.fecha >= :desde AND c.fecha < :hasta)";
         }
         MapSqlParameterSource ventana = new MapSqlParameterSource("desde", desde).addValue("hasta", hasta)
                 .addValue("anteriorDesde", desde.minus(java.time.Duration.between(desde, hasta)))

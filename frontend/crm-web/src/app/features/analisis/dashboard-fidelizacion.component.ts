@@ -5,7 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -138,7 +138,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
               <span class="cifra">{{ nivel.clientes | number: '1.0-0' }} ({{ porcentaje(nivel) | number: '1.0-1' }} %)</span>
             </div>
           }
-          <p class="nota">{{ datos.clientesConPuntos | number: '1.0-0' }} clientes con puntos, según su nivel de hoy.</p>
+          <p class="nota">{{ datos.clientesConPuntos | number: '1.0-0' }} clientes con movimientos en el periodo, según su nivel actual.</p>
         } @else if (datos.disponible) {
           <p class="nota">Sin datos: todavía ningún cliente tiene puntos.</p>
         } @else {

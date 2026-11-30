@@ -18,7 +18,7 @@ interface Opciones { desde: string; hasta: string; segmentos: string[]; }
       <label>Desde <input type="date" name="desde" [(ngModel)]="desde" required /></label>
       <label>Hasta <input type="date" name="hasta" [(ngModel)]="hasta" required /></label>
       <label>Segmento
-        <select name="segmento" [(ngModel)]="segmento">
+        <select name="segmento" aria-label="Segmento" [(ngModel)]="segmento">
           <option value="">Todos los segmentos</option>
           @if (segmento && !segmentos().includes(segmento)) { <option [value]="segmento">{{ segmento }}</option> }
           @for (nombre of segmentos(); track nombre) { <option [value]="nombre">{{ nombre }}</option> }
@@ -32,6 +32,7 @@ interface Opciones { desde: string; hasta: string; segmentos: string[]; }
         </button>
       }
     </form>
+    <p class="aplicado">El segmento, el riesgo y el nivel de fidelización corresponden al estado actual del cliente. Los valores acumulados se miden hasta el cierre.</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (errorOpciones()) { <button type="button" (click)="cargarOpciones()">Reintentar filtros</button> }
     @if (aplicado) {
@@ -66,14 +67,12 @@ export class FiltrosDashboardComponent implements OnInit {
   segmento = '';
   aplicado: FiltroDashboard | null = null;
   private suscrito = false;
-  private opciones: Opciones | null = null;
 
   ngOnInit(): void { this.cargarOpciones(); }
   cargarOpciones(): void {
     this.errorOpciones.set(false);
     this.http.get<Opciones>('/api/segmentacion/reportes/dashboard-filtros').pipe(takeUntilDestroyed(this.destruir)).subscribe({
       next: (opciones) => {
-        this.opciones = opciones;
         this.segmentos.set(opciones.segmentos);
         this.opcionesListas.set(true);
         if (!this.suscrito) {

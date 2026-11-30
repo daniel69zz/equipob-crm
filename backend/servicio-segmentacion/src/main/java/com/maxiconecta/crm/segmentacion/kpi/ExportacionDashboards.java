@@ -41,7 +41,8 @@ public class ExportacionDashboards {
         } catch (RestClientException ex) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "No se pudo generar el PDF del dashboard");
         }
-        if (contenido == null || contenido.length < 5 || contenido[0] != '%' || contenido[1] != 'P') {
+        if (contenido == null || contenido.length < 5
+                || !new String(contenido, 0, 5, java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "El generador no devolvió un PDF válido");
         }
         String nombre = "dashboard-" + tipo + "_" + filtro.desde() + "_" + filtro.hasta() + ".pdf";

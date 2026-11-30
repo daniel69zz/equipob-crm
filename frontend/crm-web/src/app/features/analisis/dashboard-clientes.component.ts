@@ -5,13 +5,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { Permisos } from '../../core/auth/sesion';
 import {
-  ClienteEnRiesgo,
   DashboardClientes,
   DashboardClientesService,
   MOTIVOS,
@@ -62,8 +61,8 @@ interface PuntoGrafico {
       <section class="tarjetas">
         @for (tarjeta of datos.tarjetas; track tarjeta.codigo) {
           @if (tarjeta.codigo === 'K2') {
-            <button type="button" class="tarjeta indicador seleccionable" [class.abierta]="riesgoVisible()"
-                    [attr.aria-expanded]="riesgoVisible()" (click)="alternarRiesgo()">
+            <button type="button" class="tarjeta indicador seleccionable"
+                    aria-label="Ver clientes en riesgo de abandono alto" (click)="alternarRiesgo()">
               <span class="nombre">{{ tarjeta.nombre }}</span>
               <span class="valor">{{ formato(tarjeta.valor, tarjeta.unidad) }}</span>
               <span class="variacion" [class]="claseVariacion(tarjeta)">{{ textoVariacion(tarjeta) }}</span>
@@ -87,50 +86,8 @@ interface PuntoGrafico {
         }
       </section>
 
-      @if (riesgoVisible()) {
-        <section class="tarjeta">
-          <h2>Clientes en riesgo de abandono alto</h2>
-          <!-- SCRUM-734: el detalle del KPI, con filtro de segmento y paginación (SCRUM-714). -->
-          <a class="ver-clientes" [routerLink]="['/analisis/kpis', 'K2', 'clientes']"
-             [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta, segmento: filtro?.segmento || null }">Ver en el detalle del KPI</a>
-          @if (cargandoRiesgo()) {
-            <p>Consultando clientes…</p>
-          } @else if (errorRiesgo()) {
-            <p class="error">{{ errorRiesgo() }}</p>
-          } @else {
-            <table>
-              <thead>
-                <tr><th>Cliente</th><th>Puntaje</th><th>Días sin comprar</th><th>Última compra</th><th>En seguimiento desde</th></tr>
-              </thead>
-              <tbody>
-                @for (cliente of riesgo(); track cliente.clienteId) {
-                  <tr>
-                    <td>
-                      @if (puedeVerFicha) {
-                        <a [routerLink]="['/clientes', cliente.clienteId, 'ficha-integral']">Cliente {{ cliente.clienteId }}</a>
-                      } @else {
-                        Cliente {{ cliente.clienteId }}
-                      }
-                    </td>
-                    <td>{{ cliente.puntaje | number: '1.0-1' }}</td>
-                    <td>{{ cliente.diasSinComprar }}</td>
-                    <td>{{ cliente.ultimaCompra ? (cliente.ultimaCompra | date: 'dd/MM/yyyy') : '—' }}</td>
-                    <td>{{ cliente.enSeguimientoDesde ? (cliente.enSeguimientoDesde | date: 'dd/MM/yyyy') : '—' }}</td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="5">No hay clientes en riesgo alto.</td></tr>
-                }
-              </tbody>
-            </table>
-            @if (totalRiesgo() > riesgo().length) {
-              <p class="nota">Se muestran {{ riesgo().length }} de {{ totalRiesgo() }} clientes.</p>
-            }
-          }
-        </section>
-      }
-
       <section class="tarjeta">
-        <h2>Tasa de retención de los últimos 6 meses</h2>
+        <h2>Tasa de retención por mes del periodo</h2>
         <svg [attr.viewBox]="'0 0 ' + ancho + ' ' + alto" role="img"
              [attr.aria-label]="descripcionGrafico()" class="grafico">
           @for (linea of guias; track linea.valor) {
@@ -196,11 +153,6 @@ export class DashboardClientesComponent  {
   readonly dashboard = signal<DashboardClientes | null>(null);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
-  readonly riesgoVisible = signal(false);
-  readonly riesgo = signal<ClienteEnRiesgo[]>([]);
-  readonly totalRiesgo = signal(0);
-  readonly cargandoRiesgo = signal(false);
-  readonly errorRiesgo = signal<string | null>(null);
 
   readonly guias = [0, 25, 50, 75, 100].map((valor) => ({ valor, y: this.y(valor) }));
 
@@ -255,7 +207,7 @@ export class DashboardClientesComponent  {
 
   alternarRiesgo(): void {
     if (!this.filtro) return;
-    void this.router.navigate(['/analisis/kpis', 'K2', 'clientes'], { queryParams: this.filtro });
+    void this.router.navigate(['/analisis/kpis', 'K2', 'clientes'], { queryParams: { ...this.filtro, soloClientesDelPeriodo: true } });
   }
 
   formato(valor: number | null, unidad: TarjetaDashboard['unidad']): string {
