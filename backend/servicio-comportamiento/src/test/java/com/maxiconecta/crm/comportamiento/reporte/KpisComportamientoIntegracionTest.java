@@ -117,6 +117,26 @@ class KpisComportamientoIntegracionTest {
         mvc.perform(get(RUTA).param("desde", HASTA).param("hasta", DESDE)).andExpect(status().isBadRequest());
     }
 
+    // --- SCRUM-672: clientes activos y nuevos del dashboard de clientes (SCRUM-661) ---
+
+    @Test
+    void elDashboardCuentaLosActivosAlCierreYLosNuevosDeLaVentana() throws Exception {
+        comprar("C-1", "CLI-1", "2026-10-15T10:00:00-04:00", "100.00");   // antiguo, vuelve a comprar
+        comprar("C-2", "CLI-1", "2026-11-10T10:00:00-04:00", "200.00");
+        comprar("C-3", "CLI-2", "2026-11-12T10:00:00-04:00", "50.00");    // nuevo
+        comprar("C-4", "CLI-3", "2026-11-20T10:00:00-04:00", "300.00");   // nuevo, pero anulado: no cuenta
+        anularTotal("C-4", "CLI-3", "300.00", "2026-11-21T10:00:00-04:00");
+        comprar("C-5", "CLI-9", "2026-11-21T10:00:00-04:00", "999.00");   // sin perfil: no cuenta
+
+        mvc.perform(get("/api/comportamiento/reportes/clientes-dashboard").param("desde", DESDE).param("hasta", HASTA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activos").value(2))
+                .andExpect(jsonPath("$.nuevos").value(1))
+                .andExpect(jsonPath("$.umbralDias").isNumber());
+        mvc.perform(get("/api/comportamiento/reportes/clientes-dashboard").param("desde", HASTA).param("hasta", DESDE))
+                .andExpect(status().isBadRequest());
+    }
+
     private void comprar(String idCompra, String idCliente, String fecha, String monto) {
         ingesta.recibir("""
                 {

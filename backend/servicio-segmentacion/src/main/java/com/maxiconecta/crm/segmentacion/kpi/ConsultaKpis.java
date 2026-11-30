@@ -14,10 +14,12 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
- * Serie diaria de cada KPI entre dos fechas (SCRUM-638, criterio de aceptación 4 de SCRUM-634), con su comparación
- * con el periodo anterior de igual duración (SCRUM-720). Devuelve los
+ * Serie diaria de cada KPI entre dos fechas (SCRUM-638, criterio de aceptación 4 de SCRUM-634), con el semáforo de
+ * su último valor según su meta y su umbral de alerta (SCRUM-694) y su comparación con el periodo anterior de igual
+ * duración (SCRUM-720). Devuelve los
  * 7 KPIs del catálogo aunque no tengan fotografías en el rango, con su serie vacía, para que los dashboards
  * siempre sepan qué KPIs existen.
  */
@@ -28,10 +30,12 @@ public class ConsultaKpis {
 
     private final JdbcTemplate jdbc;
     private final FotografiasKpi fotografias;
+    private final MetasKpi metas;
 
-    public ConsultaKpis(JdbcTemplate jdbc, FotografiasKpi fotografias) {
+    public ConsultaKpis(JdbcTemplate jdbc, FotografiasKpi fotografias, MetasKpi metas) {
         this.jdbc = jdbc;
         this.fotografias = fotografias;
+        this.metas = metas;
     }
 
     @Transactional(readOnly = true)
@@ -50,6 +54,8 @@ public class ConsultaKpis {
             (foto.fecha().isBefore(desde) ? anteriores : series)
                     .computeIfAbsent(foto.codigo(), c -> new ArrayList<>()).add(Punto.de(foto));
         }
+        Map<String, MetaKpi> metasPorCodigo = metas.listar().stream()
+                .collect(Collectors.toMap(MetaKpi::codigo, m -> m));
         List<Kpi> kpis = jdbc.query("""
                 SELECT codigo, nombre, formula, fuente, unidad, sentido FROM segmentacion.kpi_definicion ORDER BY orden
                 """, (fila, i) -> {
@@ -57,21 +63,34 @@ public class ConsultaKpis {
             List<Punto> serie = series.getOrDefault(codigo, List.of());
             String sentido = fila.getString("sentido");
             return new Kpi(codigo.name(), fila.getString("nombre"), fila.getString("formula"), fila.getString("fuente"),
-                    fila.getString("unidad"), sentido, serie, ComparacionKpi.calcular(desde, hasta, sentido, serie,
-                            anteriores.getOrDefault(codigo, List.of())));
+                    fila.getString("unidad"), sentido, serie,
+                    semaforo(sentido, serie, metasPorCodigo.get(codigo.name())),
+                    ComparacionKpi.calcular(desde, hasta, sentido, serie, anteriores.getOrDefault(codigo, List.of())));
         });
         return new SerieKpis(desde, hasta, kpis);
+    }
+
+    /** SCRUM-694: el semáforo se evalúa sobre el último día del periodo que tiene valor. */
+    static SemaforoKpi semaforo(String sentido, List<Punto> serie, MetaKpi meta) {
+        Punto ultimo = null;
+        for (Punto punto : serie) {
+            if (punto.valor() != null) {
+                ultimo = punto;
+            }
+        }
+        return SemaforoKpi.evaluar(sentido, ultimo == null ? null : ultimo.fecha(), ultimo == null ? null : ultimo.valor(),
+                meta == null ? null : meta.meta(), meta == null ? null : meta.umbralAlerta());
     }
 
     public record SerieKpis(LocalDate desde, LocalDate hasta, List<Kpi> kpis) {
     }
 
     /**
-     * Un KPI del catálogo con su serie diaria y su comparación con el periodo anterior (SCRUM-711). {@code sentido}:
-     * SUBE si mejora al subir, BAJA si mejora al bajar.
+     * Un KPI del catálogo con su serie diaria, su semáforo (SCRUM-694) y su comparación con el periodo anterior
+     * (SCRUM-711). {@code sentido}: SUBE si mejora al subir, BAJA si mejora al bajar.
      */
     public record Kpi(String codigo, String nombre, String formula, String fuente, String unidad, String sentido,
-                      List<Punto> serie, ComparacionKpi comparacion) {
+                      List<Punto> serie, SemaforoKpi semaforo, ComparacionKpi comparacion) {
     }
 
     /** Valor de un día. Sin datos: {@code valor} nulo y {@code motivo} con la causa, nunca 0. */
