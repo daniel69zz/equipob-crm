@@ -65,6 +65,25 @@ public class FuentesKpis {
         }
     }
 
+    public Optional<Clientes> clientes(OffsetDateTime desde, OffsetDateTime hasta, java.util.List<Long> clientes) {
+        return filtrados("/api/comportamiento/reportes/clientes-dashboard", desde, hasta, clientes, Clientes.class);
+    }
+    public Optional<Comportamiento> comportamiento(OffsetDateTime desde, OffsetDateTime hasta, java.util.List<Long> clientes) {
+        return filtrados("/api/comportamiento/reportes/kpis", desde, hasta, clientes, Comportamiento.class);
+    }
+    private <T> Optional<T> filtrados(String ruta, OffsetDateTime desde, OffsetDateTime hasta,
+                                     java.util.List<Long> clientes, Class<T> tipo) {
+        try {
+            return Optional.ofNullable(comportamiento.post()
+                    .uri(uri -> uri.path(ruta).queryParam("desde", desde).queryParam("hasta", hasta).build())
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .body(new AlcanceDashboard.Clientes(clientes)).retrieve().body(tipo));
+        } catch (RestClientException ex) {
+            log.warn("Fuente filtrada no disponible: {}", ex.getClass().getSimpleName());
+            return Optional.empty();
+        }
+    }
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Fraccion(BigDecimal numerador, BigDecimal denominador) {
     }

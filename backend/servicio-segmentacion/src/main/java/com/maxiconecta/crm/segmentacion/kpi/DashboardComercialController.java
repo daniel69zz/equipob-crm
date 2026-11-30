@@ -27,21 +27,32 @@ public class DashboardComercialController {
     private final DashboardComercial dashboard;
     private final JdbcTemplate jdbc;
     private final Clock reloj;
+    private final ConsultaDashboards filtrados;
     private final ZoneId zona;
 
     public DashboardComercialController(DashboardComercial dashboard, JdbcTemplate jdbc, Clock reloj,
-                                        @Value("${crm.kpis.zona}") ZoneId zona) {
+                                        @Value("${crm.kpis.zona}") ZoneId zona, ConsultaDashboards filtrados) {
         this.dashboard = dashboard;
         this.jdbc = jdbc;
         this.reloj = reloj;
         this.zona = zona;
+        this.filtrados = filtrados;
     }
 
     @GetMapping("/dashboard-comercial")
     public DashboardComercial.Dashboard dashboardComercial(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam(required = false) String segmento,
             @RequestHeader("X-Usuario") String usuario) {
         LocalDate dia = fecha != null ? fecha : LocalDate.now(reloj.withZone(zona)).minusDays(1);
+        if (desde != null || hasta != null || segmento != null) {
+            FiltroDashboard filtro = new FiltroDashboard(desde, hasta, segmento);
+            var resultado = (DashboardComercial.Dashboard) filtrados.consultar("comercial", filtro);
+            filtrados.auditar("comercial", filtro, usuario);
+            return resultado;
+        }
         DashboardComercial.Dashboard resultado = dashboard.consultar(dia);
         jdbc.update("INSERT INTO auditoria.evento(usuario, operacion, entidad, entidad_id, detalle) VALUES (?, ?, ?, ?, ?)",
                 usuario, OPERACION, "REPORTE", "DASHBOARD_COMERCIAL", "{\"fecha\":\"" + dia + "\"}");

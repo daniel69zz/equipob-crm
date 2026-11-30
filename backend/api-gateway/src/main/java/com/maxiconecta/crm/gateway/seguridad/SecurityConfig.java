@@ -131,6 +131,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/comportamiento/reportes/clientes-activos").denyAll()
                         // SCRUM-674: datos del dashboard comercial (SCRUM-662), consulta interna de servicio-segmentacion.
                         .requestMatchers("/api/comportamiento/reportes/dashboard-comercial").denyAll()
+                        .requestMatchers("/api/comportamiento/reportes/dashboard-pdf").denyAll()
                         // SCRUM-639: datos del calculo diario de KPIs (SCRUM-634), consulta interna de servicio-segmentacion.
                         .requestMatchers("/api/comportamiento/reportes/kpis", "/api/comportamiento/reportes/kpis/**").denyAll()
                         // SCRUM-668: clientes activos y nuevos del dashboard de clientes (SCRUM-661), consulta interna
@@ -165,6 +166,10 @@ public class SecurityConfig {
                         // SCRUM-693: cambiar o quitar la meta y el umbral de un KPI (SCRUM-665) exige ademas
                         // KPI_METAS_CONFIGURAR; consultarlas sigue la regla GET de los reportes. Va antes de esa
                         // regla, que deniega las escrituras bajo /api/segmentacion/reportes/**.
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-*/exportar")
+                            .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
+                                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(REPORTES_CONSULTAR),
+                                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(REPORTES_EXPORTAR)))
                         .requestMatchers(HttpMethod.PUT, "/api/segmentacion/reportes/kpis/metas/*")
                             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(REPORTES_CONSULTAR),

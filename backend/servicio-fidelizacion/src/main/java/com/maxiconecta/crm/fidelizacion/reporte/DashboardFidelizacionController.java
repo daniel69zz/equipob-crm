@@ -7,6 +7,8 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -48,13 +50,15 @@ public class DashboardFidelizacionController {
 
     private static final String TOTALES = "SELECT " + COLUMNAS + """
               FROM fidelizacion.movimiento_puntos
-             WHERE fecha_transaccion >= :desde AND fecha_transaccion < :hasta
+             WHERE """ + AlcanceClientes.condicion("cliente_id") + """
+               AND fecha_transaccion >= :desde AND fecha_transaccion < :hasta
             """;
 
     private static final String MESES = "SELECT to_char(fecha_transaccion AT TIME ZONE :zona, 'YYYY-MM') AS mes, "
             + COLUMNAS + """
               FROM fidelizacion.movimiento_puntos
-             WHERE fecha_transaccion >= :desde AND fecha_transaccion < :hasta
+             WHERE """ + AlcanceClientes.condicion("cliente_id") + """
+               AND fecha_transaccion >= :desde AND fecha_transaccion < :hasta
              GROUP BY mes
              ORDER BY mes
             """;
@@ -72,17 +76,35 @@ public class DashboardFidelizacionController {
     public DatosFidelizacion datos(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime desde,
                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime hasta,
                                    @RequestParam(defaultValue = "America/La_Paz") String zona) {
+        return consultar(desde, hasta, zona, new AlcanceClientes(null), false);
+    }
+
+    @PostMapping("/dashboard-fidelizacion")
+    @Transactional(readOnly = true)
+    public DatosFidelizacion filtrados(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime desde,
+                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime hasta,
+                                       @RequestParam(defaultValue = "America/La_Paz") String zona,
+                                       @RequestBody AlcanceClientes alcance) {
+        return consultar(desde, hasta, zona, alcance, true);
+    }
+
+    private DatosFidelizacion consultar(OffsetDateTime desde, OffsetDateTime hasta, String zona,
+                                        AlcanceClientes alcance, boolean porPeriodo) {
         if (!desde.isBefore(hasta)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "desde debe ser anterior a hasta");
         }
         MapSqlParameterSource ventana = new MapSqlParameterSource("desde", desde).addValue("hasta", hasta)
                 .addValue("zona", zonaValida(zona));
+        alcance.parametros(ventana);
         Movimientos totales = jdbc.queryForObject(TOTALES, ventana, (r, n) -> movimientos(r));
         List<Mes> meses = jdbc.query(MESES, ventana, (r, n) -> new Mes(r.getString("mes"), movimientos(r)));
-        List<DistribucionNiveles.Conteo> niveles = saldos.contarPorNivel().stream()
-                .sorted(DistribucionNiveles.POR_NIVEL)
-                .map(c -> new DistribucionNiveles.Conteo(c.getNivel(), c.getClientes()))
-                .toList();
+        List<DistribucionNiveles.Conteo> niveles = !porPeriodo ? saldos.contarPorNivel().stream().sorted(DistribucionNiveles.POR_NIVEL)
+                .map(c -> new DistribucionNiveles.Conteo(c.getNivel(), c.getClientes())).toList() : jdbc.query(
+                "SELECT nivel, count(*) AS clientes FROM fidelizacion.saldo_puntos WHERE "
+                + AlcanceClientes.condicion("cliente_id")
+                + " AND EXISTS (SELECT 1 FROM fidelizacion.movimiento_puntos m WHERE m.cliente_id = saldo_puntos.cliente_id "
+                + "AND m.fecha_transaccion >= :desde AND m.fecha_transaccion < :hasta) GROUP BY nivel",
+                ventana, (r, n) -> new DistribucionNiveles.Conteo(r.getString("nivel"), r.getLong("clientes")));
         return new DatosFidelizacion(totales, meses, niveles);
     }
 

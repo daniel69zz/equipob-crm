@@ -46,6 +46,19 @@ public class FuenteDashboardFidelizacion {
         }
     }
 
+    public Optional<Datos> consultar(OffsetDateTime desde, OffsetDateTime hasta, List<Long> clientes) {
+        try {
+            return Optional.ofNullable(fidelizacion.post()
+                    .uri(uri -> uri.path("/api/fidelizacion/reportes/dashboard-fidelizacion")
+                            .queryParam("desde", desde).queryParam("hasta", hasta).queryParam("zona", zona.getId()).build())
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .body(new AlcanceDashboard.Clientes(clientes)).retrieve().body(Datos.class));
+        } catch (RestClientException ex) {
+            log.warn("Fuente filtrada no disponible: {}", ex.getClass().getSimpleName());
+            return Optional.empty();
+        }
+    }
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Datos(Movimientos totales, List<Mes> meses, List<ConteoNivel> niveles) {
     }

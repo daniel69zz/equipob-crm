@@ -1,6 +1,11 @@
+import { FiltrosDashboardComponent } from './filtros-dashboard.component';
+import { FiltroDashboard } from './filtros-dashboard';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -21,18 +26,13 @@ import {
 @Component({
   selector: 'app-dashboard-atencion',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [FiltrosDashboardComponent, FormsModule, DatePipe, RouterLink],
   template: `
     <h1>Dashboard de atención</h1>
     <p class="subtitulo">Satisfacción, tiempo de resolución y carga de cada agente.</p>
 
-    <form class="tarjeta filtros" (ngSubmit)="consultar()">
-      <div>
-        <label for="fecha">Al cierre del día</label>
-        <input id="fecha" name="fecha" type="date" [(ngModel)]="fecha" />
-      </div>
-      <button type="submit" [disabled]="cargando()">Actualizar</button>
-    </form>
+    <app-filtros-dashboard tipo="atencion" [cargando]="cargando()"
+      [listo]="!!dashboard() && !error()" (filtrar)="consultar($event)" />
 
     @if (error()) {
       <p class="error" role="status">{{ error() }}</p>
@@ -42,7 +42,7 @@ import {
       <p class="periodo">
         Del {{ datos.periodo.desde | date: 'dd/MM/yyyy' }} al {{ datos.periodo.hasta | date: 'dd/MM/yyyy' }}, frente al
         {{ datos.periodoAnterior.desde | date: 'dd/MM/yyyy' }} al {{ datos.periodoAnterior.hasta | date: 'dd/MM/yyyy' }}.
-        La carga es la de hoy.
+        La carga muestra las interacciones del periodo que siguen abiertas o en proceso.
       </p>
       @if (!datos.disponible) {
         <p class="error" role="status">Los datos de atención no están disponibles en este momento.</p>
@@ -68,7 +68,7 @@ import {
             @if (tarjeta.motivo === 'NO_DISPONIBLE') { <span class="detalle">{{ motivo(tarjeta) }}</span> }
             @if (tarjeta.codigo.startsWith('K')) {
                 <a class="ver-clientes" [routerLink]="['/analisis/kpis', tarjeta.codigo, 'clientes']"
-                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver clientes</a>
+                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta, segmento: filtro?.segmento || null }">Ver clientes</a>
               }
           </article>
         }
@@ -125,23 +125,25 @@ import {
     .proceso { background: var(--color-aviso); }
   `,
 })
-export class DashboardAtencionComponent implements OnInit {
+export class DashboardAtencionComponent  {
   private readonly servicio = inject(DashboardAtencionService);
 
   fecha = '';
+  filtro: FiltroDashboard | null = null;
+  private peticion?: Subscription;
+  private readonly destruir = inject(DestroyRef);
   readonly dashboard = signal<DashboardAtencion | null>(null);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   private readonly maximo = computed(() => Math.max(0, ...(this.dashboard()?.carga ?? []).map((a) => a.total)));
 
-  ngOnInit(): void {
-    this.consultar();
-  }
-
-  consultar(): void {
+  consultar(filtro: FiltroDashboard): void {
+    this.peticion?.unsubscribe();
+    this.filtro = filtro;
+    this.dashboard.set(null);
     this.cargando.set(true);
     this.error.set(null);
-    this.servicio.consultar(this.fecha).subscribe({
+    this.peticion = this.servicio.consultar(filtro).pipe(takeUntilDestroyed(this.destruir)).subscribe({
       next: (datos) => {
         this.dashboard.set(datos);
         this.fecha = datos.fecha;

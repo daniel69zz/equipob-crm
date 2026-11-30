@@ -69,6 +69,43 @@ public class DashboardClientes {
                 tendencia(fotos, fecha));
     }
 
+    /** SCRUM-705: para un rango arbitrario se recalcula K1; nunca se filtran fotografías globales por segmento. */
+    public Dashboard consultar(FiltroDashboard filtro, List<Long> clientes) {
+        OffsetDateTime desde = filtro.desde().atStartOfDay(zona).toOffsetDateTime();
+        OffsetDateTime hasta = filtro.hasta().plusDays(1).atStartOfDay(zona).toOffsetDateTime();
+        OffsetDateTime anterior = filtro.anterior().desde().atStartOfDay(zona).toOffsetDateTime();
+        var actuales = fuentes.clientes(desde, hasta, clientes);
+        var anteriores = fuentes.clientes(anterior, desde, clientes);
+        var ahora = fuentes.comportamiento(desde, hasta, clientes);
+        var antes = fuentes.comportamiento(anterior, desde, clientes);
+        List<Tarjeta> tarjetas = List.of(
+                deClientes("ACTIVOS", "Clientes activos", actuales.map(FuentesKpis.Clientes::activos), anteriores.map(FuentesKpis.Clientes::activos)),
+                deClientes("NUEVOS", "Clientes nuevos", actuales.map(FuentesKpis.Clientes::nuevos), anteriores.map(FuentesKpis.Clientes::nuevos)),
+                fraccion("K1", "Tasa de retención", Sentido.SUBE, ahora.map(FuentesKpis.Comportamiento::retencion), antes.map(FuentesKpis.Comportamiento::retencion)),
+                fraccion("K2", "Tasa de riesgo de abandono", Sentido.BAJA, ahora.map(FuentesKpis.Comportamiento::riesgoAbandono), antes.map(FuentesKpis.Comportamiento::riesgoAbandono)));
+        List<PuntoMes> meses = new ArrayList<>();
+        for (YearMonth mes = YearMonth.from(filtro.desde()); !mes.isAfter(YearMonth.from(filtro.hasta())); mes = mes.plusMonths(1)) {
+            LocalDate inicio = mes.atDay(1).isBefore(filtro.desde()) ? filtro.desde() : mes.atDay(1);
+            LocalDate fin = mes.atEndOfMonth().isAfter(filtro.hasta()) ? filtro.hasta() : mes.atEndOfMonth();
+            var datos = fuentes.comportamiento(inicio.atStartOfDay(zona).toOffsetDateTime(),
+                    fin.plusDays(1).atStartOfDay(zona).toOffsetDateTime(), clientes);
+            meses.add(new PuntoMes(mes.toString(), datos.map(FuentesKpis.Comportamiento::retencion).map(DashboardClientes::porcentaje).orElse(null), fin));
+        }
+        return new Dashboard(filtro.hasta(), new Periodo(filtro.desde(), filtro.hasta()),
+                new Periodo(filtro.anterior().desde(), filtro.anterior().hasta()), tarjetas, meses);
+    }
+
+    private static BigDecimal porcentaje(FuentesKpis.Fraccion f) {
+        return f.denominador().signum() == 0 ? null : f.numerador().multiply(BigDecimal.valueOf(100))
+                .divide(f.denominador(), 2, RoundingMode.HALF_UP);
+    }
+    private static Tarjeta fraccion(String codigo, String nombre, Sentido sentido,
+                                    Optional<FuentesKpis.Fraccion> actual, Optional<FuentesKpis.Fraccion> anterior) {
+        return Tarjeta.de(codigo, nombre, "PORCENTAJE", sentido, actual.map(DashboardClientes::porcentaje).orElse(null),
+                anterior.map(DashboardClientes::porcentaje).orElse(null), actual.map(FuentesKpis.Fraccion::numerador).orElse(null),
+                actual.isEmpty() ? Motivo.NO_DISPONIBLE : actual.get().denominador().signum() == 0 ? Motivo.SIN_DATOS : null);
+    }
+
     private static Tarjeta deClientes(String codigo, String nombre, Optional<Long> actual, Optional<Long> anterior) {
         BigDecimal valor = actual.map(BigDecimal::valueOf).orElse(null);
         BigDecimal previo = anterior.map(BigDecimal::valueOf).orElse(null);

@@ -1,3 +1,4 @@
+import { FiltroDashboard, parametrosDashboard } from './filtros-dashboard';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
@@ -52,8 +53,8 @@ export class DashboardClientesService {
   private readonly http = inject(HttpClient);
 
   /** El dashboard al cierre de {@code fecha} (AAAA-MM-DD); sin fecha, el último día cerrado. */
-  consultar(fecha: string): Observable<DashboardClientes> {
-    const params = fecha ? new HttpParams().set('fecha', fecha) : new HttpParams();
+  consultar(fecha: string | FiltroDashboard): Observable<DashboardClientes> {
+    const params = parametrosDashboard(fecha);
     return this.http.get<DashboardClientes>('/api/segmentacion/reportes/dashboard-clientes', { params });
   }
 

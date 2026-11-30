@@ -46,14 +46,22 @@ public class DashboardComercial {
 
     /** El dashboard del periodo que cierra en {@code fecha}. */
     public Dashboard consultar(LocalDate fecha) {
-        LocalDate inicio = fecha.minusDays(ventanaDias - 1L);
+        return consultar(new FiltroDashboard(fecha.minusDays(ventanaDias - 1L), fecha, null), null, false);
+    }
+
+    public Dashboard consultar(FiltroDashboard filtro, List<Long> clientes) {
+        return consultar(filtro, clientes, true);
+    }
+
+    private Dashboard consultar(FiltroDashboard filtro, List<Long> clientes, boolean filtrado) {
+        LocalDate fecha = filtro.hasta();
+        LocalDate inicio = filtro.desde();
         LocalDate anteriorFin = inicio.minusDays(1);
         OffsetDateTime hasta = fecha.plusDays(1).atStartOfDay(zona).toOffsetDateTime();
-        OffsetDateTime desde = hasta.minusDays(ventanaDias);
-        Optional<Datos> actual = fuente.consultar(desde, hasta);
-        Optional<Datos> anterior = fuente.consultar(desde.minusDays(ventanaDias), desde);
-        boolean disponible = actual.isPresent();
-
+        OffsetDateTime desde = inicio.atStartOfDay(zona).toOffsetDateTime();
+        Optional<Datos> actual = filtrado ? fuente.consultar(desde, hasta, clientes) : fuente.consultar(desde, hasta);
+        Optional<Datos> anterior = filtrado ? fuente.consultar(desde.minusDays(filtro.dias()), desde, clientes)
+                : fuente.consultar(desde.minusDays(filtro.dias()), desde);
         List<Tarjeta> tarjetas = List.of(
                 tarjeta("K3", "Ticket promedio", "BOLIVIANOS", actual, anterior, DashboardComercial::ticket,
                         d -> BigDecimal.valueOf(d.ventana().compras())),
@@ -61,8 +69,8 @@ public class DashboardComercial {
                         d -> BigDecimal.valueOf(d.acumulado().clientes())),
                 tarjeta("FRECUENCIA", "Frecuencia promedio de compra", "COMPRAS_POR_CLIENTE", actual, anterior,
                         DashboardComercial::frecuencia, d -> BigDecimal.valueOf(d.ventana().clientes())));
-        return new Dashboard(fecha, new Periodo(inicio, fecha), new Periodo(anteriorFin.minusDays(ventanaDias - 1L),
-                anteriorFin), disponible, tarjetas,
+        return new Dashboard(fecha, new Periodo(inicio, fecha), new Periodo(filtro.anterior().desde(),
+                anteriorFin), actual.isPresent(), tarjetas,
                 actual.map(Datos::categorias).orElse(List.of()), actual.map(Datos::clientesTop).orElse(List.of()),
                 actual.map(Datos::comprasAnuladas).orElse(0L));
     }

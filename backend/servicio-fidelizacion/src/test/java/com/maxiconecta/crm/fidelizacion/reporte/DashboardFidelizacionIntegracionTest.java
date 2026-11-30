@@ -57,6 +57,23 @@ class DashboardFidelizacionIntegracionTest {
     }
 
     @Test
+    void filtraMovimientosMesesYNivelesPorClientesYPeriodo() throws Exception {
+        acumulacion("F-1", 100, "2026-11-05T10:00:00-04:00");
+        acumulacion("F-2", 900, "2026-11-06T10:00:00-04:00");
+        jdbc.update("UPDATE fidelizacion.movimiento_puntos SET cliente_id=102 WHERE id_transaccion='F-2'");
+        saldos.save(new SaldoPuntos(101L, 100, "BRONCE", OffsetDateTime.now()));
+        saldos.save(new SaldoPuntos(102L, 900, "ORO", OffsetDateTime.now()));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(RUTA)
+                .param("desde", DESDE).param("hasta", HASTA).contentType("application/json").content("{\"clientes\":[101]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totales.emitidos").value(100))
+                .andExpect(jsonPath("$.meses[0].movimientos.emitidos").value(100))
+                .andExpect(jsonPath("$.niveles[*].nivel", contains("BRONCE")));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(RUTA)
+                .param("desde", DESDE).param("hasta", HASTA).contentType("application/json").content("{\"clientes\":[]}"))
+                .andExpect(jsonPath("$.totales.emitidos").value(0)).andExpect(jsonPath("$.niveles", hasSize(0)));
+    }
+
+    @Test
     void sumaCadaTipoDeMovimientoEnLaVentanaYPorMes() throws Exception {
         acumulacion("T-1", 200, "2026-10-10T10:00:00-04:00");
         acumulacion("T-2", 100, "2026-11-05T10:00:00-04:00");

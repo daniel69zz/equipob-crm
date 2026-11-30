@@ -134,6 +134,7 @@ export class ClientesKpiComponent implements OnInit {
         desde: q.get('desde') ?? '',
         hasta: q.get('hasta') ?? '',
         segmento: q.get('segmento') ?? '',
+        soloClientesDelPeriodo: q.get('soloClientesDelPeriodo') === 'true',
         pagina: Math.max(0, Number(q.get('pagina') ?? 0) || 0),
       };
       this.consultar();
@@ -159,6 +160,7 @@ export class ClientesKpiComponent implements OnInit {
         desde: filtro.desde || null,
         hasta: filtro.hasta || null,
         segmento: filtro.segmento || null,
+        soloClientesDelPeriodo: filtro.soloClientesDelPeriodo || null,
         pagina: filtro.pagina || null,
       },
     });

@@ -170,6 +170,15 @@ class ClientesKpiIntegracionTest {
                 .header("X-Usuario-Permisos", "CLIENTE_CONSULTAR")).andExpect(status().isForbidden());
     }
 
+    @Test
+    void elDetalleAbiertoDesdeElDashboardConservaLaPoblacionDelPeriodo() throws Exception {
+        when(fuente.clientes(eq(CodigoKpi.K2), eq(DESDE), eq(HASTA), eq(true)))
+                .thenReturn(Optional.of(List.of(new ClienteKpi(101, new BigDecimal("85")))));
+        detalle("K2", "segmento", "VIP", "soloClientesDelPeriodo", "true").andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.clientes[0].clienteId").value(101));
+        verify(fuente).clientes(CodigoKpi.K2, DESDE, HASTA, true);
+    }
+
     private ResultActions detalle(String codigo, String... parametros) throws Exception {
         Map<String, String> valores = new java.util.LinkedHashMap<>(Map.of("desde", "2026-11-01", "hasta", "2026-11-30"));
         for (int i = 0; i < parametros.length; i += 2) {

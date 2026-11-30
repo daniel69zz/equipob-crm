@@ -79,6 +79,42 @@ class DashboardComercialIntegracionTest {
     }
 
     @Test
+    void elDetalleDeRiesgoDelDashboardUsaLaPoblacionDelPeriodoSinCambiarElDetalleAnterior() throws Exception {
+        comprar("R-1", "CLI-1", "2026-11-10T10:00:00-04:00", "Hogar", "100.00");
+        comprar("R-2", "CLI-2", "2026-10-10T10:00:00-04:00", "Hogar", "100.00");
+        jdbc.update("UPDATE comportamiento.riesgo_abandono_cliente SET nivel='ALTO', inactivo=false, en_seguimiento_desde=now()");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/comportamiento/reportes/kpis")
+                .param("desde", DESDE).param("hasta", HASTA).contentType("application/json").content("{\"clientes\":null}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.riesgoAbandono.numerador").value(1))
+                .andExpect(jsonPath("$.riesgoAbandono.denominador").value(1));
+        mvc.perform(get("/api/comportamiento/reportes/kpis/K2/clientes").param("desde", DESDE).param("hasta", HASTA)
+                .param("soloClientesDelPeriodo", "true")).andExpect(jsonPath("$[*].clienteId", contains(101)));
+        mvc.perform(get("/api/comportamiento/reportes/kpis/K2/clientes").param("desde", DESDE).param("hasta", HASTA))
+                .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void elFiltroDeClientesAfectaTodosLosAgregadosYUnaListaVaciaNoEsTodaLaCartera() throws Exception {
+        comprar("F-1", "CLI-1", "2026-11-10T10:00:00-04:00", "Hogar", "100.00");
+        comprar("F-2", "CLI-2", "2026-11-10T10:00:00-04:00", "Moda", "900.00");
+        comprar("F-3", "CLI-1", "2026-12-01T00:00:00-04:00", "Fuera", "500.00");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(RUTA)
+                .param("desde", DESDE).param("hasta", HASTA).contentType("application/json").content("{\"clientes\":[101]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ventana.compras").value(1))
+                .andExpect(jsonPath("$.ventana.monto").value(100)).andExpect(jsonPath("$.acumulado.monto").value(100))
+                .andExpect(jsonPath("$.categorias[*].categoria", contains("Hogar")))
+                .andExpect(jsonPath("$.clientesTop[*].clienteId", contains(101)));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(RUTA)
+                .param("desde", DESDE).param("hasta", HASTA).contentType("application/json").content("{\"clientes\":[]}"))
+                .andExpect(jsonPath("$.ventana.compras").value(0)).andExpect(jsonPath("$.categorias", hasSize(0)));
+        for (String ruta : java.util.List.of("/api/comportamiento/reportes/clientes-dashboard", "/api/comportamiento/reportes/kpis")) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(ruta)
+                    .param("desde", DESDE).param("hasta", HASTA).contentType("application/json").content("{\"clientes\":[101]}"))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    @Test
     void cuentaLaVentanaElAcumuladoLasCategoriasYLosClientesDeMayorValorSinLasAnuladas() throws Exception {
         comprar("C-0", "CLI-1", "2026-10-15T10:00:00-04:00", "Hogar", "100.00");      // antes: solo el acumulado
         comprar("C-1", "CLI-1", "2026-11-10T10:00:00-04:00", "Hogar", "200.00");

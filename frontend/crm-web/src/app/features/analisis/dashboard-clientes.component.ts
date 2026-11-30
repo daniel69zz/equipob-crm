@@ -1,12 +1,16 @@
+import { FiltrosDashboardComponent } from './filtros-dashboard.component';
+import { FiltroDashboard } from './filtros-dashboard';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { Permisos } from '../../core/auth/sesion';
 import {
-  ClienteEnRiesgo,
   DashboardClientes,
   DashboardClientesService,
   MOTIVOS,
@@ -36,18 +40,13 @@ interface PuntoGrafico {
 @Component({
   selector: 'app-dashboard-clientes',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink],
+  imports: [FiltrosDashboardComponent, FormsModule, DatePipe, DecimalPipe, RouterLink],
   template: `
     <h1>Dashboard de clientes</h1>
     <p class="subtitulo">Si la base de clientes crece o se pierde, frente al periodo anterior.</p>
 
-    <form class="tarjeta filtros" (ngSubmit)="consultar()">
-      <div>
-        <label for="fecha">Al cierre del día</label>
-        <input id="fecha" name="fecha" type="date" [(ngModel)]="fecha" />
-      </div>
-      <button type="submit" [disabled]="cargando()">Actualizar</button>
-    </form>
+    <app-filtros-dashboard tipo="clientes" [cargando]="cargando()"
+      [listo]="!!dashboard() && !error()" (filtrar)="consultar($event)" />
 
     @if (error()) {
       <p class="error" role="status">{{ error() }}</p>
@@ -62,8 +61,8 @@ interface PuntoGrafico {
       <section class="tarjetas">
         @for (tarjeta of datos.tarjetas; track tarjeta.codigo) {
           @if (tarjeta.codigo === 'K2') {
-            <button type="button" class="tarjeta indicador seleccionable" [class.abierta]="riesgoVisible()"
-                    [attr.aria-expanded]="riesgoVisible()" (click)="alternarRiesgo()">
+            <button type="button" class="tarjeta indicador seleccionable"
+                    aria-label="Ver clientes en riesgo de abandono alto" (click)="alternarRiesgo()">
               <span class="nombre">{{ tarjeta.nombre }}</span>
               <span class="valor">{{ formato(tarjeta.valor, tarjeta.unidad) }}</span>
               <span class="variacion" [class]="claseVariacion(tarjeta)">{{ textoVariacion(tarjeta) }}</span>
@@ -80,57 +79,15 @@ interface PuntoGrafico {
               @if (tarjeta.motivo) { <span class="detalle">{{ motivo(tarjeta) }}</span> }
               @if (tarjeta.codigo.startsWith('K')) {
                 <a class="ver-clientes" [routerLink]="['/analisis/kpis', tarjeta.codigo, 'clientes']"
-                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver clientes</a>
+                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta, segmento: filtro?.segmento || null }">Ver clientes</a>
               }
             </article>
           }
         }
       </section>
 
-      @if (riesgoVisible()) {
-        <section class="tarjeta">
-          <h2>Clientes en riesgo de abandono alto</h2>
-          <!-- SCRUM-734: el detalle del KPI, con filtro de segmento y paginación (SCRUM-714). -->
-          <a class="ver-clientes" [routerLink]="['/analisis/kpis', 'K2', 'clientes']"
-             [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver en el detalle del KPI</a>
-          @if (cargandoRiesgo()) {
-            <p>Consultando clientes…</p>
-          } @else if (errorRiesgo()) {
-            <p class="error">{{ errorRiesgo() }}</p>
-          } @else {
-            <table>
-              <thead>
-                <tr><th>Cliente</th><th>Puntaje</th><th>Días sin comprar</th><th>Última compra</th><th>En seguimiento desde</th></tr>
-              </thead>
-              <tbody>
-                @for (cliente of riesgo(); track cliente.clienteId) {
-                  <tr>
-                    <td>
-                      @if (puedeVerFicha) {
-                        <a [routerLink]="['/clientes', cliente.clienteId, 'ficha-integral']">Cliente {{ cliente.clienteId }}</a>
-                      } @else {
-                        Cliente {{ cliente.clienteId }}
-                      }
-                    </td>
-                    <td>{{ cliente.puntaje | number: '1.0-1' }}</td>
-                    <td>{{ cliente.diasSinComprar }}</td>
-                    <td>{{ cliente.ultimaCompra ? (cliente.ultimaCompra | date: 'dd/MM/yyyy') : '—' }}</td>
-                    <td>{{ cliente.enSeguimientoDesde ? (cliente.enSeguimientoDesde | date: 'dd/MM/yyyy') : '—' }}</td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="5">No hay clientes en riesgo alto.</td></tr>
-                }
-              </tbody>
-            </table>
-            @if (totalRiesgo() > riesgo().length) {
-              <p class="nota">Se muestran {{ riesgo().length }} de {{ totalRiesgo() }} clientes.</p>
-            }
-          }
-        </section>
-      }
-
       <section class="tarjeta">
-        <h2>Tasa de retención de los últimos 6 meses</h2>
+        <h2>Tasa de retención por mes del periodo</h2>
         <svg [attr.viewBox]="'0 0 ' + ancho + ' ' + alto" role="img"
              [attr.aria-label]="descripcionGrafico()" class="grafico">
           @for (linea of guias; track linea.valor) {
@@ -179,9 +136,10 @@ interface PuntoGrafico {
     .punto { fill: var(--color-primario); }
   `,
 })
-export class DashboardClientesComponent implements OnInit {
+export class DashboardClientesComponent  {
   private readonly servicio = inject(DashboardClientesService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly ancho = ANCHO;
   readonly alto = ALTO;
@@ -189,14 +147,12 @@ export class DashboardClientesComponent implements OnInit {
   readonly puedeVerFicha = this.auth.tienePermiso(Permisos.FICHA_INTEGRAL_CONSULTAR);
 
   fecha = '';
+  filtro: FiltroDashboard | null = null;
+  private peticion?: Subscription;
+  private readonly destruir = inject(DestroyRef);
   readonly dashboard = signal<DashboardClientes | null>(null);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
-  readonly riesgoVisible = signal(false);
-  readonly riesgo = signal<ClienteEnRiesgo[]>([]);
-  readonly totalRiesgo = signal(0);
-  readonly cargandoRiesgo = signal(false);
-  readonly errorRiesgo = signal<string | null>(null);
 
   readonly guias = [0, 25, 50, 75, 100].map((valor) => ({ valor, y: this.y(valor) }));
 
@@ -229,14 +185,13 @@ export class DashboardClientesComponent implements OnInit {
         .join(', '),
   );
 
-  ngOnInit(): void {
-    this.consultar();
-  }
-
-  consultar(): void {
+  consultar(filtro: FiltroDashboard): void {
+    this.peticion?.unsubscribe();
+    this.filtro = filtro;
+    this.dashboard.set(null);
     this.cargando.set(true);
     this.error.set(null);
-    this.servicio.consultar(this.fecha).subscribe({
+    this.peticion = this.servicio.consultar(filtro).pipe(takeUntilDestroyed(this.destruir)).subscribe({
       next: (datos) => {
         this.dashboard.set(datos);
         this.fecha = datos.fecha;
@@ -251,23 +206,8 @@ export class DashboardClientesComponent implements OnInit {
   }
 
   alternarRiesgo(): void {
-    this.riesgoVisible.update((visible) => !visible);
-    if (!this.riesgoVisible()) {
-      return;
-    }
-    this.cargandoRiesgo.set(true);
-    this.errorRiesgo.set(null);
-    this.servicio.clientesEnRiesgo().subscribe({
-      next: ({ clientes, total }) => {
-        this.riesgo.set(clientes);
-        this.totalRiesgo.set(total);
-        this.cargandoRiesgo.set(false);
-      },
-      error: () => {
-        this.cargandoRiesgo.set(false);
-        this.errorRiesgo.set('No se pudo consultar la lista de clientes en riesgo.');
-      },
-    });
+    if (!this.filtro) return;
+    void this.router.navigate(['/analisis/kpis', 'K2', 'clientes'], { queryParams: { ...this.filtro, soloClientesDelPeriodo: true } });
   }
 
   formato(valor: number | null, unidad: TarjetaDashboard['unidad']): string {

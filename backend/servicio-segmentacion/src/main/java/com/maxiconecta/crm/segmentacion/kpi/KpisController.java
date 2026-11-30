@@ -28,15 +28,17 @@ public class KpisController {
     private final DashboardClientes dashboard;
     private final AuditoriaReportes auditoria;
     private final Clock reloj;
+    private final ConsultaDashboards filtrados;
     private final ZoneId zona;
 
     public KpisController(ConsultaKpis consulta, DashboardClientes dashboard, AuditoriaReportes auditoria, Clock reloj,
-                          @Value("${crm.kpis.zona}") ZoneId zona) {
+                          @Value("${crm.kpis.zona}") ZoneId zona, ConsultaDashboards filtrados) {
         this.consulta = consulta;
         this.dashboard = dashboard;
         this.auditoria = auditoria;
         this.reloj = reloj;
         this.zona = zona;
+        this.filtrados = filtrados;
     }
 
     @GetMapping("/kpis")
@@ -57,8 +59,17 @@ public class KpisController {
     @GetMapping("/dashboard-clientes")
     public DashboardClientes.Dashboard dashboardClientes(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam(required = false) String segmento,
             @RequestHeader("X-Usuario") String usuario) {
         LocalDate dia = fecha != null ? fecha : LocalDate.now(reloj.withZone(zona)).minusDays(1);
+        if (desde != null || hasta != null || segmento != null) {
+            FiltroDashboard filtro = new FiltroDashboard(desde, hasta, segmento);
+            var resultado = (DashboardClientes.Dashboard) filtrados.consultar("clientes", filtro);
+            filtrados.auditar("clientes", filtro, usuario);
+            return resultado;
+        }
         DashboardClientes.Dashboard resultado = dashboard.consultar(dia);
         auditoria.registrarDashboardClientes(usuario, dia);
         return resultado;
