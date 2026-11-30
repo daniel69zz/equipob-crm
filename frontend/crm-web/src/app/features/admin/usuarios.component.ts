@@ -8,7 +8,8 @@ import { AdminService, Rol, UsuarioInterno } from './admin.service';
   standalone: true,
   template: `
     <h1>Usuarios y roles</h1>
-    <p class="subtitulo">El cambio de rol rige de inmediato: el usuario ve sus nuevas opciones al recargar la aplicación.</p>
+    <p class="subtitulo">El cambio de rol rige de inmediato: el usuario ve sus nuevas opciones al recargar la aplicación.
+      Los gerentes con correo reciben las alertas de KPIs en rojo.</p>
 
     @if (mensaje()) {
       <p [class.error]="mensajeEsError()" role="status">{{ mensaje() }}</p>
@@ -21,6 +22,7 @@ import { AdminService, Rol, UsuarioInterno } from './admin.service';
             <th>Usuario</th>
             <th>Nombre</th>
             <th>Rol</th>
+            <th>Correo</th>
             <th>Estado</th>
             <th></th>
           </tr>
@@ -41,6 +43,13 @@ import { AdminService, Rol, UsuarioInterno } from './admin.service';
                   }
                 </select>
               </td>
+              <td class="correo">
+                <input #correo type="email" [value]="usuario.correo ?? ''" [disabled]="!usuario.activo"
+                       placeholder="sin correo" [attr.aria-label]="'Correo de ' + usuario.nombreUsuario" />
+                @if (usuario.activo) {
+                  <button class="secundario" type="button" (click)="guardarCorreo(usuario, correo.value)">Guardar</button>
+                }
+              </td>
               <td>{{ usuario.activo ? 'Activo' : 'Desactivado' }}</td>
               <td>
                 @if (usuario.activo && !esUsuarioActual(usuario)) {
@@ -49,7 +58,7 @@ import { AdminService, Rol, UsuarioInterno } from './admin.service';
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="5">No hay usuarios registrados.</td></tr>
+            <tr><td colspan="6">No hay usuarios registrados.</td></tr>
           }
         </tbody>
       </table>
@@ -58,6 +67,8 @@ import { AdminService, Rol, UsuarioInterno } from './admin.service';
   styles: `
     .subtitulo { color: var(--color-texto-suave); margin-top: 0; }
     select { min-width: 220px; }
+    .correo { display: flex; gap: .4rem; align-items: center; }
+    .correo input { min-width: 200px; }
   `,
 })
 export class UsuariosComponent implements OnInit {
@@ -83,6 +94,19 @@ export class UsuariosComponent implements OnInit {
     this.admin.asignarRol(usuario.id, rol).subscribe({
       next: () => {
         this.mostrarExito(`Rol de ${usuario.nombreUsuario} actualizado.`);
+        this.cargarUsuarios();
+      },
+      error: (e) => this.mostrarError(e),
+    });
+  }
+
+  /** SCRUM-701: el correo al que llegan las alertas de KPIs en rojo; vacío lo quita. */
+  guardarCorreo(usuario: UsuarioInterno, correo: string): void {
+    this.admin.cambiarCorreo(usuario.id, correo).subscribe({
+      next: (actualizado) => {
+        this.mostrarExito(actualizado.correo
+          ? `Correo de ${usuario.nombreUsuario} actualizado.`
+          : `${usuario.nombreUsuario} queda sin correo.`);
         this.cargarUsuarios();
       },
       error: (e) => this.mostrarError(e),

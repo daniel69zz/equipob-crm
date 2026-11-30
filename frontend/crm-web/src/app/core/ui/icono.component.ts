@@ -20,6 +20,7 @@ const TRAZOS: Record<string, string> = {
   salir: 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10',
   menu: 'M4 6h16M4 12h16M4 18h16',
   notificaciones: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+  alerta: 'M12 4l9 16H3zM12 10v4M12 17h.01',
   flecha: 'M5 12h14M13 6l6 6-6 6',
 };
 

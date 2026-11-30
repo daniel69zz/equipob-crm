@@ -7,6 +7,7 @@ import { NombresDeRol, Permisos } from '../../core/auth/sesion';
 import { IconoComponent } from '../../core/ui/icono.component';
 import { NotificacionesPendientes } from '../interacciones/notificaciones-pendientes.service';
 import { AvisosReportesComponent } from '../analisis/avisos-reportes.component';
+import { CampanaAlertasKpiComponent } from '../analisis/campana-alertas-kpi.component';
 
 interface Enlace {
   texto: string;
@@ -71,7 +72,7 @@ const GRUPOS: Grupo[] = [
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconoComponent, AvisosReportesComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconoComponent, AvisosReportesComponent, CampanaAlertasKpiComponent],
   template: `
     <div class="aplicacion" [class.menu-abierto]="menuAbierto()">
       <aside class="barra">
@@ -129,6 +130,10 @@ const GRUPOS: Grupo[] = [
               <app-icono nombre="notificaciones" />
               @if (pendientes.noLeidas()) { <span class="contador">{{ pendientes.noLeidas() }}</span> }
             </a>
+          }
+          <!-- SCRUM-702: alertas de KPIs en rojo (SCRUM-666), para quien consulta los reportes. -->
+          @if (auth.tienePermiso(permisoReportes)) {
+            <app-campana-alertas-kpi />
           }
         </header>
         <main>
@@ -238,6 +243,7 @@ const GRUPOS: Grupo[] = [
 export class LayoutComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly pendientes = inject(NotificacionesPendientes);
+  readonly permisoReportes = Permisos.REPORTES_CONSULTAR;
   private readonly router = inject(Router);
 
   readonly menuAbierto = signal(false);
