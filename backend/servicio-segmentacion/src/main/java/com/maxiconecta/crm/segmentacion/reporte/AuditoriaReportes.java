@@ -9,6 +9,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -116,12 +118,27 @@ public class AuditoriaReportes {
         return jdbc.query("""
                 SELECT ocurrido_en, usuario, operacion, entidad_id, detalle FROM auditoria.evento
                  WHERE entidad = ? ORDER BY ocurrido_en DESC, id DESC LIMIT ?
-                """, (fila, i) -> {
-            JsonNode detalle = leer(fila.getString("detalle"));
-            return new CambioMetaKpi(fila.getObject("ocurrido_en", OffsetDateTime.class), fila.getString("usuario"),
-                    fila.getString("operacion"), fila.getString("entidad_id"), decimal(detalle, "metaAnterior"),
-                    decimal(detalle, "umbralAnterior"), decimal(detalle, "metaNueva"), decimal(detalle, "umbralNuevo"));
-        }, ENTIDAD_META, limite);
+                """, this::cambioMeta, ENTIDAD_META, limite);
+    }
+
+    /**
+     * SCRUM-752: los cambios de la meta y el umbral de un solo KPI (SCRUM-718, criterio 2), del más reciente al más
+     * antiguo. Usa el índice {@code idx_evento_entidad (entidad, entidad_id, ocurrido_en DESC)} de la auditoría.
+     */
+    public List<CambioMetaKpi> cambiosMetaKpi(String codigo, int limite) {
+        return jdbc.query("""
+                SELECT ocurrido_en, usuario, operacion, entidad_id, detalle FROM auditoria.evento
+                 WHERE entidad = ? AND entidad_id = ? ORDER BY ocurrido_en DESC, id DESC LIMIT ?
+                """, this::cambioMeta, ENTIDAD_META, codigo, limite);
+    }
+
+    private CambioMetaKpi cambioMeta(ResultSet fila, int i) throws SQLException {
+        JsonNode detalle = leer(fila.getString("detalle"));
+        JsonNode version = detalle.get("version");
+        return new CambioMetaKpi(fila.getObject("ocurrido_en", OffsetDateTime.class), fila.getString("usuario"),
+                fila.getString("operacion"), fila.getString("entidad_id"), decimal(detalle, "metaAnterior"),
+                decimal(detalle, "umbralAnterior"), decimal(detalle, "metaNueva"), decimal(detalle, "umbralNuevo"),
+                version == null || version.isNull() ? null : version.intValue());
     }
 
     private JsonNode leer(String detalle) {
@@ -137,9 +154,12 @@ public class AuditoriaReportes {
         return valor == null || valor.isNull() ? null : valor.decimalValue();
     }
 
-    /** Un cambio de meta tal como quedó en la auditoría. */
+    /**
+     * Un cambio de meta tal como quedó en la auditoría: quién, cuándo y los valores anterior y nuevo (SCRUM-718,
+     * criterio 1). {@code version} es la de la meta tras el cambio; nula si se quitó la meta.
+     */
     public record CambioMetaKpi(OffsetDateTime fecha, String usuario, String operacion, String codigo,
                                 BigDecimal metaAnterior, BigDecimal umbralAnterior, BigDecimal metaNueva,
-                                BigDecimal umbralNuevo) {
+                                BigDecimal umbralNuevo, Integer version) {
     }
 }

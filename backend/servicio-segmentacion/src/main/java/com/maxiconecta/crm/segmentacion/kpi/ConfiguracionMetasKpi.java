@@ -1,6 +1,7 @@
 package com.maxiconecta.crm.segmentacion.kpi;
 
 import com.maxiconecta.crm.segmentacion.reporte.AuditoriaReportes;
+import com.maxiconecta.crm.segmentacion.reporte.AuditoriaReportes.CambioMetaKpi;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,9 @@ import java.util.List;
 @Service
 public class ConfiguracionMetasKpi {
 
+    /** Cambios que se devuelven como máximo en el historial de un KPI. */
+    static final int MAX_HISTORIAL = 500;
+
     private final MetasKpi metas;
     private final AuditoriaReportes auditoria;
 
@@ -29,6 +33,21 @@ public class ConfiguracionMetasKpi {
     @Transactional(readOnly = true)
     public List<MetaKpi> listar() {
         return metas.listar();
+    }
+
+    /**
+     * SCRUM-752: los cambios de la meta y el umbral de un KPI, del más reciente al más antiguo (SCRUM-718), con el
+     * valor anterior, el nuevo, el usuario y la fecha. 404 si el KPI no existe.
+     */
+    @Transactional(readOnly = true)
+    public List<CambioMetaKpi> historial(String codigo, int limite) {
+        if (limite < 1 || limite > MAX_HISTORIAL) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El límite del historial debe estar entre 1 y " + MAX_HISTORIAL);
+        }
+        MetaKpi kpi = metas.buscar(normalizar(codigo))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe el KPI " + codigo));
+        return auditoria.cambiosMetaKpi(kpi.codigo(), limite);
     }
 
     /**
@@ -64,8 +83,12 @@ public class ConfiguracionMetasKpi {
     }
 
     private MetaKpi buscar(String codigo) {
-        return metas.buscarParaCambiar(codigo == null ? "" : codigo.strip().toUpperCase())
+        return metas.buscarParaCambiar(normalizar(codigo))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe el KPI " + codigo));
+    }
+
+    private static String normalizar(String codigo) {
+        return codigo == null ? "" : codigo.strip().toUpperCase();
     }
 
     private static void comprobarVersion(MetaKpi actual, Integer version) {

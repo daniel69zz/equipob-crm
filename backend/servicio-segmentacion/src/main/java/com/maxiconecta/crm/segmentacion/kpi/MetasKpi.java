@@ -36,6 +36,12 @@ public class MetasKpi {
         return jdbc.query(CONSULTA + " ORDER BY d.orden", MetasKpi::leer);
     }
 
+    /** SCRUM-752: el KPI del catálogo con su meta, sin bloquearlo, o vacío si el código no existe. */
+    public Optional<MetaKpi> buscar(String codigo) {
+        return jdbc.query(CONSULTA + " WHERE d.codigo = :codigo", new MapSqlParameterSource("codigo", codigo),
+                MetasKpi::leer).stream().findFirst();
+    }
+
     /** El KPI del catálogo con su meta, o vacío si el código no existe. Bloquea la fila de la meta para cambiarla. */
     public Optional<MetaKpi> buscarParaCambiar(String codigo) {
         return jdbc.query(CONSULTA + " WHERE d.codigo = :codigo FOR UPDATE OF d",
