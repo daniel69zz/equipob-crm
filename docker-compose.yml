@@ -62,11 +62,12 @@ services:
       start_period: 10s
       retries: 30
 
-  # SCRUM-701: buzón de prueba para los correos de las alertas de KPIs; su bandeja se ve en http://localhost:8025.
+  # SCRUM-701: buzón de prueba para los correos de las alertas de KPIs; su bandeja se ve en http://localhost:8025
+  # (MAILPIT_PUERTO en .env si ese puerto está ocupado).
   mailpit:
     image: axllent/mailpit:v1.20
     restart: unless-stopped
-    ports: ["127.0.0.1:8025:8025"]
+    ports: ["${MAILPIT_PUERTO:-127.0.0.1:8025}:8025"]
 
   # El Gateway crea los esquemas de seguridad y auditoría que usan los demás: arranca primero.
   api-gateway:

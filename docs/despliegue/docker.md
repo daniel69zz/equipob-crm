@@ -64,7 +64,8 @@ sudo certbot --nginx -d crm.tudominio.com -d api.crm.tudominio.com   # HTTPS
 
 Los registros DNS de ambos dominios deben apuntar al VPS antes de ejecutar certbot. Si los puertos 8080 u
 8090 ya están ocupados en el VPS, cambiar `GATEWAY_PUERTO` o `WEB_PUERTO` en `.env` y el `upstream`
-correspondiente en la configuración de nginx.
+correspondiente en la configuración de nginx. Si el 8025 de la bandeja de mailpit está ocupado, cambiar
+`MAILPIT_PUERTO`; nginx no lo publica y los servicios envían el correo por la red interna de Docker.
 
 La clave JSON de la cuenta de servicio se monta como secreto desde `GCP_CREDENCIALES_ARCHIVO`, una ruta
 fuera del repositorio, y nunca se copia a la imagen. En Linux, el usuario `crm` del contenedor debe poder
