@@ -58,7 +58,8 @@ public class PermisoReportes implements WebMvcConfigurer {
                     throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Su rol no tiene permiso para ver este dashboard");
                 }
             }
-            if (solicitud.getRequestURI().matches("/api/segmentacion/reportes/dashboard-[^/]+/exportar")
+            // SCRUM-667 y SCRUM-715: exportar un dashboard a PDF o los KPIs a Excel o CSV exige REPORTES_EXPORTAR.
+            if (solicitud.getRequestURI().matches("/api/segmentacion/reportes/(dashboard-[^/]+|kpis|kpis/[^/]+/clientes)/exportar")
                     && Arrays.stream(permisos.split(",")).map(String::strip).noneMatch("REPORTES_EXPORTAR"::equals)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Su rol no tiene permiso para exportar los reportes");
             }

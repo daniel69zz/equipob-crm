@@ -181,6 +181,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-atencion/exportar")
                             .access(dashboard(DASHBOARD_ATENCION, REPORTES_EXPORTAR))
                         .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-*/exportar").denyAll()
+                        // SCRUM-738: exportar la serie de los KPIs y el detalle de clientes a Excel o CSV (SCRUM-715).
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/kpis/exportar",
+                                "/api/segmentacion/reportes/kpis/*/clientes/exportar")
+                            .access(dashboard(REPORTES_EXPORTAR))
                         .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-clientes")
                             .access(dashboard(DASHBOARD_CLIENTES))
                         .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/dashboard-comercial")
@@ -266,7 +270,8 @@ public class SecurityConfig {
 
     /**
      * SCRUM-743: un dashboard de KPIs (SCRUM-716) exige REPORTES_CONSULTAR, su propio permiso y, si se pide, uno más
-     * (REPORTES_EXPORTAR para exportarlo).
+     * (REPORTES_EXPORTAR para exportarlo). También sirve para las exportaciones de los KPIs (SCRUM-715):
+     * REPORTES_CONSULTAR y REPORTES_EXPORTAR.
      */
     private static org.springframework.security.authorization.AuthorizationManager<
             org.springframework.security.web.access.intercept.RequestAuthorizationContext> dashboard(String... permisos) {
