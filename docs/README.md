@@ -2,6 +2,8 @@
 
 - [Filtros y exportación de los cuatro dashboards (SCRUM-667)](segmentacion/dashboards-filtros-exportacion.md): periodo y segmento, URL compartida, PDF con gráficos y auditoría; [diagramas](segmentacion/dashboards-filtros-exportacion-diagramas.md).
 
+- [Recálculo de KPIs por día (SCRUM-757)](segmentacion/recalculo-kpis.md): validación de fechas, reemplazo idempotente, alertas y auditoría; [diagramas](segmentacion/recalculo-kpis-diagramas.md).
+
 - [Publicación de clientes en riesgo de abandono (SCRUM-652)](compra/publicacion-riesgo-abandono.md): contrato RIO-CRM-08, bandeja transaccional, reintentos, consulta de estados y configuración; [diagramas](compra/publicacion-riesgo-abandono-diagramas.md).
 
 - [Despliegue con Docker](despliegue/docker.md): frontend y backend en contenedores, nginx del VPS como entrada para el sitio y la API, Pub/Sub interno entre microservicios y publicación real del saldo de puntos en Google Cloud.
