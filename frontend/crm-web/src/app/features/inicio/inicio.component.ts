@@ -6,6 +6,7 @@ import { Permisos } from '../../core/auth/sesion';
 import { IconoComponent } from '../../core/ui/icono.component';
 import { Bitacora, EventoRecibido, IngestaService } from '../ingesta/ingesta.service';
 import { forkJoin } from 'rxjs';
+import { ResumenKpisComponent } from './resumen-kpis.component';
 
 interface Modulo {
   titulo: string;
@@ -97,7 +98,7 @@ const MODULOS: Modulo[] = [
 @Component({
   selector: 'app-inicio',
   standalone: true,
-  imports: [RouterLink, IconoComponent],
+  imports: [RouterLink, IconoComponent, ResumenKpisComponent],
   template: `
     <section class="bienvenida">
       <div>
@@ -106,6 +107,10 @@ const MODULOS: Modulo[] = [
         <p class="subtitulo">Estos son los módulos disponibles para su rol.</p>
       </div>
     </section>
+
+    @if (puedeVerReportes()) {
+      <app-resumen-kpis />
+    }
 
     @if (puedeVerEventos()) {
       <section class="resumen">
@@ -283,6 +288,7 @@ export class InicioComponent implements OnInit {
 
   private readonly permisos = computed(() => this.auth.sesion()?.permisos ?? []);
   readonly puedeVerEventos = computed(() => this.permisos().includes(Permisos.EVENTOS_REPROCESAR));
+  readonly puedeVerReportes = computed(() => this.permisos().includes(Permisos.REPORTES_CONSULTAR));
   readonly disponibles = computed(() => MODULOS.filter((m) => m.ruta && this.permisos().includes(m.permiso) &&
     (m.permiso !== Permisos.SEGMENTACION_CONFIGURAR || this.auth.sesion()?.rol === 'ADMINISTRADOR_CRM')));
   readonly proximos = computed(() => MODULOS.filter((m) => !m.ruta && this.permisos().includes(m.permiso)));
