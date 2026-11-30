@@ -44,6 +44,10 @@ public class PermisoReportes implements WebMvcConfigurer {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "Su rol no tiene permiso para consultar los reportes de clientes");
             }
+            if (solicitud.getRequestURI().matches("/api/segmentacion/reportes/dashboard-[^/]+/exportar")
+                    && Arrays.stream(permisos.split(",")).map(String::strip).noneMatch("REPORTES_EXPORTAR"::equals)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Su rol no tiene permiso para exportar los reportes");
+            }
             return true;
         }
     }

@@ -52,8 +52,10 @@ final class DocumentoPdf {
     private final ByteArrayOutputStream salida = new ByteArrayOutputStream();
     private final Document documento = new Document(PageSize.A4, MARGEN, MARGEN, MARGEN, MARGEN + 14);
 
+    private final PdfWriter escritor;
+
     DocumentoPdf(String titulo, String usuario, OffsetDateTime generadoEn) {
-        PdfWriter escritor = PdfWriter.getInstance(documento, salida);
+        escritor = PdfWriter.getInstance(documento, salida);
         String pie = "Generado por " + (usuario == null ? "desconocido" : usuario) + " · "
                 + generadoEn.format(FECHA_HORA) + " · CRM MaxiConecta";
         escritor.setPageEvent(new Pie(pie));
@@ -114,6 +116,18 @@ final class DocumentoPdf {
             }
         }
         documento.add(tabla);
+        return this;
+    }
+
+    com.lowagie.text.pdf.PdfTemplate lienzo(float ancho, float alto) {
+        return escritor.getDirectContent().createTemplate(ancho, alto);
+    }
+
+    DocumentoPdf grafico(com.lowagie.text.Image imagen) {
+        imagen.setAlignment(Element.ALIGN_CENTER);
+        imagen.setSpacingBefore(4);
+        imagen.setSpacingAfter(10);
+        documento.add(imagen);
         return this;
     }
 
