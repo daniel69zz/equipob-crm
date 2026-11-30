@@ -568,6 +568,31 @@ class AccesoPorRolTest {
         mvc.perform(post(ruta).header("Authorization", gerente)).andExpect(status().isForbidden());
     }
 
+    @Test
+    void recalcularKpisExigeAdministradorYAmbosPermisosYSoloPermiteConsultarLimitesORecalcular() throws Exception {
+        String ruta = "/api/segmentacion/reportes/kpis/recalculo";
+        var permisos = List.of("REPORTES_CONSULTAR", "KPI_METAS_CONFIGURAR");
+        String admin = bearer("admin.recalculo", "ADMINISTRADOR_CRM", permisos);
+        mvc.perform(get(ruta).header("Authorization", admin)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(post(ruta).header("Authorization", admin)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(post(ruta)).andExpect(status().isUnauthorized());
+        for (String rol : List.of("GERENTE_COMERCIAL", "AGENTE_ATENCION", "ANALISTA_DATOS")) {
+            String otro = bearer("recalculo." + rol, rol, permisos);
+            mvc.perform(get(ruta).header("Authorization", otro)).andExpect(status().isForbidden());
+            mvc.perform(post(ruta).header("Authorization", otro)).andExpect(status().isForbidden());
+        }
+        for (var incompletos : List.of(List.of("REPORTES_CONSULTAR"), List.of("KPI_METAS_CONFIGURAR"), List.<String>of())) {
+            String sinPermiso = bearer("admin.incompleto", "ADMINISTRADOR_CRM", incompletos);
+            mvc.perform(get(ruta).header("Authorization", sinPermiso)).andExpect(status().isForbidden());
+            mvc.perform(post(ruta).header("Authorization", sinPermiso)).andExpect(status().isForbidden());
+        }
+        for (String metodo : List.of("PUT", "PATCH", "DELETE")) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(
+                    org.springframework.http.HttpMethod.valueOf(metodo), ruta).header("Authorization", admin))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
     // --- Alertas de KPIs en rojo (SCRUM-666, SCRUM-703) ---
 
     @Test

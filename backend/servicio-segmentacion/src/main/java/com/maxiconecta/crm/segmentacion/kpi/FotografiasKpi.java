@@ -46,6 +46,12 @@ public class FotografiasKpi {
         this.jdbc = jdbc;
     }
 
+    /** SCRUM-761: serializa el cálculo nocturno y los recálculos manuales de la misma fecha. */
+    public void bloquearDia(LocalDate fecha) {
+        jdbc.getJdbcTemplate().query("SELECT pg_advisory_xact_lock(757, ?)",
+                rs -> { }, Math.toIntExact(fecha.toEpochDay()));
+    }
+
     /** Guarda las fotografías de un día en una sola transacción: o quedan las 7 o ninguna. */
     @Transactional
     public void guardar(List<FotografiaKpi> fotografias) {

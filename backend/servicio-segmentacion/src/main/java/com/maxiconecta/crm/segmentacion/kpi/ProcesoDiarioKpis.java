@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -38,12 +39,15 @@ public class ProcesoDiarioKpis {
     }
 
     @Scheduled(cron = "${crm.kpis.cron}", zone = "${crm.kpis.zona}")
+    @Transactional
     public void ejecutar() {
         calcularDia(LocalDate.now(reloj.withZone(zona)).minusDays(1));
     }
 
     /** Calcula y guarda los KPIs de {@code fecha}; reemplaza lo que hubiera de ese día. */
+    @Transactional
     public List<FotografiaKpi> calcularDia(LocalDate fecha) {
+        fotografias.bloquearDia(fecha);
         List<FotografiaKpi> kpis = calculo.calcular(fecha);
         fotografias.guardar(kpis);
         log.info("KPIs del {} guardados: {} con valor, {} sin datos", fecha,
