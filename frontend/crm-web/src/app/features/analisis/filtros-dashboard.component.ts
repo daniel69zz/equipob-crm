@@ -6,13 +6,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/auth/auth.service';
 import { Permisos } from '../../core/auth/sesion';
 import { descargarArchivo, motivoFalloExportacion } from './exportar-reporte.component';
+import { ExportarKpisComponent } from './exportar-kpis.component';
 import { errorFiltroDashboard, FiltroDashboard, parametrosDashboard } from './filtros-dashboard';
 
 interface Opciones { desde: string; hasta: string; segmentos: string[]; }
 
 /** SCRUM-706/707: el filtro aplicado vive en la URL; el formulario es solo un borrador. */
 @Component({
-  selector: 'app-filtros-dashboard', standalone: true, imports: [FormsModule],
+  selector: 'app-filtros-dashboard', standalone: true, imports: [FormsModule, ExportarKpisComponent],
   template: `
     <form class="tarjeta filtros" (ngSubmit)="aplicar()">
       <label>Desde <input type="date" name="desde" [(ngModel)]="desde" required /></label>
@@ -30,6 +31,11 @@ interface Opciones { desde: string; hasta: string; segmentos: string[]; }
                 [disabled]="!listo || cargando || exportando() || !aplicado">
           {{ exportando() ? 'Exportando…' : 'Exportar PDF' }}
         </button>
+      }
+      <!-- SCRUM-739: la serie de los KPIs del periodo filtrado en Excel o CSV (SCRUM-715). -->
+      @if (aplicado) {
+        <app-exportar-kpis url="/api/segmentacion/reportes/kpis/exportar" [parametros]="parametros(aplicado)"
+                           [deshabilitado]="!listo || cargando" />
       }
     </form>
     <p class="aplicado">El segmento, el riesgo y el nivel de fidelización corresponden al estado actual del cliente. Los valores acumulados se miden hasta el cierre.</p>
@@ -122,6 +128,8 @@ export class FiltrosDashboardComponent implements OnInit {
     this.aplicado = error ? null : filtro;
     if (!error) this.filtrar.emit(filtro);
   }
+  parametros(filtro: FiltroDashboard) { return parametrosDashboard(filtro); }
+
   exportar(): void {
     if (!this.aplicado || !this.listo || this.cargando || this.exportando()) return;
     const filtro = this.aplicado;

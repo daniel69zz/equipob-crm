@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { HttpParams } from '@angular/common/http';
+import { ExportarKpisComponent } from './exportar-kpis.component';
 import { RouterLink } from '@angular/router';
 import { Kpi, KpisService, SerieKpis, formatoKpi } from './kpis.service';
 import { VariacionKpiComponent } from './variacion-kpi.component';
@@ -14,7 +16,7 @@ import { VariacionKpiComponent } from './variacion-kpi.component';
 @Component({
   selector: 'app-indicadores-clave',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, VariacionKpiComponent],
+  imports: [DatePipe, FormsModule, RouterLink, VariacionKpiComponent, ExportarKpisComponent],
   template: `
     <div class="encabezado">
       <div>
@@ -33,6 +35,10 @@ import { VariacionKpiComponent } from './variacion-kpi.component';
         <input id="kpi-hasta" name="hasta" type="date" [(ngModel)]="hasta" />
       </div>
       <button type="submit" [disabled]="cargando()">Consultar</button>
+      @if (datos(); as d) {
+        <app-exportar-kpis url="/api/segmentacion/reportes/kpis/exportar" [parametros]="periodo(d.desde, d.hasta)"
+                           [deshabilitado]="cargando()" />
+      }
     </form>
 
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -97,6 +103,11 @@ export class IndicadoresClaveComponent implements OnInit {
 
   valor(valor: number, kpi: Kpi): string {
     return formatoKpi(valor, kpi.unidad);
+  }
+
+  /** SCRUM-739: la exportación usa el periodo consultado. */
+  periodo(desde: string, hasta: string): HttpParams {
+    return new HttpParams().set('desde', desde).set('hasta', hasta);
   }
 
   cargar(): void {
