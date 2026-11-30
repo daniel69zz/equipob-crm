@@ -13,6 +13,7 @@ import { PanelIndicadoresComponent } from './features/analisis/panel-indicadores
 import { DashboardClientesComponent } from './features/analisis/dashboard-clientes.component';
 import { MetasKpiComponent } from './features/analisis/metas-kpi.component';
 import { ReporteComparativoComponent } from './features/analisis/reporte-comparativo.component';
+import { DashboardAtencionComponent } from './features/analisis/dashboard-atencion.component';
 import { ReportesProgramadosComponent } from './features/analisis/reportes-programados.component';
 import { ParametrosGeneralesComponent } from './features/admin/parametros-generales.component';
 import { AccesoDenegadoComponent } from './features/acceso-denegado/acceso-denegado.component';
@@ -165,6 +166,13 @@ export const routes: Routes = [
       {
         path: 'analisis/comparativo',
         component: ReporteComparativoComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-664: dashboard de atención, con el permiso de los reportes.
+      {
+        path: 'analisis/dashboard-atencion',
+        component: DashboardAtencionComponent,
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
       },
