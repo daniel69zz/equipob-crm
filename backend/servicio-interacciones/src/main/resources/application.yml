@@ -5,6 +5,8 @@ crm:
   mensajeria:
     # Broker de mensajería: rabbit (predeterminado) o pubsub (perfil "pubsub"). Ver docs/mensajeria/pubsub.md.
     broker: rabbit
+    # SCRUM-712: intentos de un evento antes de pasar a mensajes muertos, en RabbitMQ y en Pub/Sub.
+    max-intentos: ${MENSAJERIA_MAX_INTENTOS:5}
   perfil:
     # SCRUM-432: comprueba que el cliente de cada interacción exista en el CRM.
     url: ${SERVICIO_PERFIL_URL:http://localhost:8081}
@@ -13,6 +15,9 @@ crm:
     # SCRUM-441: compras del cliente para el historial de atención (SCRUM-53).
     url: ${SERVICIO_COMPORTAMIENTO_URL:http://localhost:8082}
     tiempo-espera: ${COMPORTAMIENTO_TIEMPO_ESPERA:2s}
+  monitoreo:
+    # SCRUM-713: el panel de monitoreo cuenta los eventos RIO-CRM-07 por día de esta zona.
+    zona: ${MONITOREO_ZONA:America/La_Paz}
 
 spring:
   application:
@@ -43,14 +48,16 @@ spring:
     password: ${RABBIT_PASSWORD:guest}
     listener:
       simple:
-        # SCRUM-648: un error transitorio se reintenta y luego va a la cola de respaldo; un evento inválido va a
-        # respaldo de inmediato (AmqpRejectAndDontRequeueException).
+        # SCRUM-648 y SCRUM-712: un error transitorio se reintenta con espera creciente (2, 4, 8 y 16 s) hasta
+        # crm.mensajeria.max-intentos y luego va a la cola de respaldo (mensajes muertos) con el motivo; un evento
+        # inválido va de inmediato (AmqpRejectAndDontRequeueException). Ver ConfiguracionRabbit.
         default-requeue-rejected: false
         retry:
           enabled: true
-          max-attempts: 3
+          max-attempts: ${crm.mensajeria.max-intentos}
           initial-interval: 2s
           multiplier: 2
+          max-interval: 30s
 
 management:
   health:

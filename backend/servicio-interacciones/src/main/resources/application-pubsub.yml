@@ -23,8 +23,9 @@ crm:
     pubsub:
       # Crea al arrancar los tópicos y suscripciones que faltan (con su tópico de respaldo).
       crear-recursos: ${PUBSUB_CREAR_RECURSOS:true}
-      # Entregas fallidas antes de que Pub/Sub pase el mensaje al tópico de respaldo.
-      max-intentos: ${PUBSUB_MAX_INTENTOS:5}
+      # Entregas antes de que Pub/Sub pase el mensaje al tópico de respaldo (SCRUM-712). La ingesta lo hace en la
+      # entrega crm.mensajeria.max-intentos con el motivo; esta política cubre una caída del servicio.
+      max-intentos: ${PUBSUB_MAX_INTENTOS:${crm.mensajeria.max-intentos}}
 
 management:
   health:

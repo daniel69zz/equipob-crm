@@ -24,6 +24,7 @@ public final class IdentidadGateway {
     public static final String INTERACCIONES_REGISTRAR = "INTERACCIONES_REGISTRAR";
     public static final String AUDITORIA_CONSULTAR = "AUDITORIA_CONSULTAR";
     public static final String INDICADORES_CONSULTAR = "INDICADORES_CONSULTAR";
+    public static final String EVENTOS_REPROCESAR = "EVENTOS_REPROCESAR";
 
     private static final Set<String> ROLES_QUE_REGISTRAN = Set.of(ADMINISTRADOR_CRM, AGENTE_ATENCION);
     /** Roles de atención que consultan el historial del cliente con sus compras (SCRUM-438). */
@@ -98,6 +99,18 @@ public final class IdentidadGateway {
         Identidad identidad = identidad(solicitud);
         if (!identidad.esAdministrador() || !tienePermiso(solicitud, AUDITORIA_CONSULTAR)) {
             throw prohibido("Solo el Administrador de CRM puede consultar la auditoría de las interacciones");
+        }
+        return identidad;
+    }
+
+    /**
+     * El monitoreo de la integración con Marketplace y Ventas y el reproceso de eventos (SCRUM-713): el mismo permiso
+     * operativo de la bitácora de eventos de venta, {@code EVENTOS_REPROCESAR}.
+     */
+    public static Identidad eventos(HttpServletRequest solicitud) {
+        Identidad identidad = identidad(solicitud);
+        if (!tienePermiso(solicitud, EVENTOS_REPROCESAR)) {
+            throw prohibido("Su rol no permite consultar ni reprocesar los eventos de la integración");
         }
         return identidad;
     }

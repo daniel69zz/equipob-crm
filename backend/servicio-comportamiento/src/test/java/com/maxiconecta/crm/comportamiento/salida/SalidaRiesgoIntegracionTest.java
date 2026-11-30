@@ -30,6 +30,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -41,6 +42,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** SCRUM-659: transacciones, cambios de nivel, reintentos y concurrencia con PostgreSQL real. */
@@ -168,6 +170,91 @@ class SalidaRiesgoIntegracionTest {
         verify(contexto, times(1)).obtener(42);
     }
 
+    // --- SCRUM-727: reintentos con espera creciente y mensajes muertos (SCRUM-712) ---
+
+    @Test
+    void cincoFallosConEsperaCrecientePasanElAvisoAMensajesMuertosYYaNoSeIntenta() {
+        entrarEnAlto();
+        when(pubsub.publish(anyString(), any(PubsubMessage.class)))
+                .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("broker no disponible")));
+        List<Long> esperas = new java.util.ArrayList<>();
+        for (int intento = 1; intento <= 5; intento++) {
+            publicador.publicarPendientes();
+            esperas.add(jdbc.queryForObject("SELECT round(extract(epoch FROM proximo_intento - now()))::bigint "
+                    + "FROM comportamiento.salida_riesgo_abandono", Long.class));
+            assertThat(estado()).isEqualTo(intento < 5 ? "ERROR" : "MUERTO");
+            habilitarReintento();
+        }
+        assertThat(esperas.subList(0, 4)).containsExactly(5L, 10L, 20L, 40L);
+        Map<String, Object> fila = jdbc.queryForMap("SELECT intentos, muerto_en IS NOT NULL AS muerto, ultimo_error "
+                + "FROM comportamiento.salida_riesgo_abandono");
+        assertThat(fila).containsEntry("intentos", 5).containsEntry("muerto", true);
+        assertThat((String) fila.get("ultimo_error")).contains("broker no disponible");
+
+        publicador.publicarPendientes();
+        verify(pubsub, times(5)).publish(anyString(), any(PubsubMessage.class));
+        assertThat(estado()).isEqualTo("MUERTO");
+    }
+
+    @Test
+    void unAvisoEnMensajesMuertosNoDetieneLosSiguientesDelCliente() {
+        entrarEnAlto();
+        jdbc.update("UPDATE comportamiento.salida_riesgo_abandono SET estado = 'MUERTO', intentos = 5, "
+                + "muerto_en = now(), ultimo_error = 'broker no disponible'");
+        jdbc.update("INSERT INTO comportamiento.salida_riesgo_abandono (id_evento, cliente_id, contenido) "
+                + "VALUES (gen_random_uuid(), 42, '{\"tipoEvento\": \"CLIENTE_RIESGO_ABANDONO_ALTO\"}'::jsonb)");
+
+        publicador.publicarPendientes();
+
+        assertThat(jdbc.queryForList("SELECT estado FROM comportamiento.salida_riesgo_abandono ORDER BY secuencia",
+                String.class)).containsExactly("MUERTO", "PUBLICADO");
+    }
+
+    @Test
+    void reprocesarUnAvisoMuertoLoPublicaConElMismoIdEventoYRegistraQuienYElResultado() throws Exception {
+        enMensajesMuertos();
+        when(pubsub.publish(anyString(), any(PubsubMessage.class))).thenReturn(CompletableFuture.completedFuture("ok"));
+
+        mvc.perform(post("/api/comportamiento/eventos/salidas-riesgo/{secuencia}/reprocesar", secuencia()).header("X-Usuario", "admin.crm")
+                        .header("X-Usuario-Permisos", "EVENTOS_REPROCESAR"))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.aviso.estado").value("ERROR"))
+                .andExpect(jsonPath("$.aviso.resultadoReproceso").isEmpty());
+        publicador.publicarPendientes();
+
+        Map<String, Object> fila = jdbc.queryForMap("SELECT estado, reprocesado_por, resultado_reproceso, muerto_en "
+                + "FROM comportamiento.salida_riesgo_abandono");
+        assertThat(fila).containsEntry("estado", "PUBLICADO").containsEntry("reprocesado_por", "admin.crm")
+                .containsEntry("resultado_reproceso", "PUBLICADO").containsEntry("muerto_en", null);
+        ArgumentCaptor<PubsubMessage> mensaje = ArgumentCaptor.forClass(PubsubMessage.class);
+        verify(pubsub, atLeastOnce()).publish(anyString(), mensaje.capture());
+        assertThat(mensaje.getValue().getAttributesMap()).containsEntry("idEvento", idEvento());
+    }
+
+    @Test
+    void unReprocesoQueVuelveAFallarRegresaAMensajesMuertosConSuResultado() throws Exception {
+        enMensajesMuertos();
+        mvc.perform(post("/api/comportamiento/eventos/salidas-riesgo/{secuencia}/reprocesar", secuencia()).header("X-Usuario", "admin.crm")
+                .header("X-Usuario-Permisos", "EVENTOS_REPROCESAR")).andExpect(status().isAccepted());
+
+        publicador.publicarPendientes();
+
+        assertThat(jdbc.queryForMap("SELECT estado, intentos, resultado_reproceso FROM "
+                + "comportamiento.salida_riesgo_abandono")).containsEntry("estado", "MUERTO")
+                .containsEntry("intentos", 6).containsEntry("resultado_reproceso", "MUERTO");
+    }
+
+    /** Un aviso que agotó sus 5 intentos: el broker sigue sin responder. */
+    private void enMensajesMuertos() {
+        entrarEnAlto();
+        when(pubsub.publish(anyString(), any(PubsubMessage.class)))
+                .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("broker no disponible")));
+        for (int intento = 1; intento <= 5; intento++) {
+            publicador.publicarPendientes();
+            habilitarReintento();
+        }
+        assertThat(estado()).isEqualTo("MUERTO");
+    }
+
     @Test
     void elContextoNoDisponibleNoImpideElCalculoYSeReintentaAntesDePublicar() {
         when(contexto.obtener(anyLong())).thenThrow(new IllegalStateException("Perfil no disponible"));
@@ -228,7 +315,7 @@ class SalidaRiesgoIntegracionTest {
         entrarEnAlto();
         var lento = new PublicadorRiesgoPubSub(jdbc, pubsub,
                 new org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(DestinoRiesgoExterno.class),
-                json, contexto, gestor, "ucb-sis323-sub-b", 1, 1);
+                json, contexto, gestor, "ucb-sis323-sub-b", 1, 1, 5);
         when(pubsub.publish(anyString(), any(PubsubMessage.class))).thenReturn(new CompletableFuture<>());
         lento.publicarPendientes();
         assertThat(estado()).isEqualTo("ERROR");
@@ -268,7 +355,7 @@ class SalidaRiesgoIntegracionTest {
         var fabrica = new org.springframework.beans.factory.support.StaticListableBeanFactory();
         fabrica.addBean("destino", new DestinoRiesgoExterno(externo));
         var salida = new PublicadorRiesgoPubSub(jdbc, pubsub, fabrica.getBeanProvider(DestinoRiesgoExterno.class),
-                json, contexto, gestor, "ucb-sis323-sub-b", 1, 1);
+                json, contexto, gestor, "ucb-sis323-sub-b", 1, 1, 5);
         salida.publicarPendientes();
         verifyNoInteractions(pubsub);
         verify(externo).publish(eq("ucb-sis323-sub-b"), any(PubsubMessage.class));
@@ -327,6 +414,9 @@ class SalidaRiesgoIntegracionTest {
     }
     private String estado() {
         return jdbc.queryForObject("SELECT estado FROM comportamiento.salida_riesgo_abandono", String.class);
+    }
+    private long secuencia() {
+        return jdbc.queryForObject("SELECT secuencia FROM comportamiento.salida_riesgo_abandono", Long.class);
     }
     private void habilitarReintento() {
         jdbc.update("UPDATE comportamiento.salida_riesgo_abandono SET proximo_intento=now()-interval '1 second'");

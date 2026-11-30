@@ -246,6 +246,26 @@ class AccesoPorRolTest {
         mvc.perform(get(ruta).header("Authorization", bearerAdministrador())).andExpect(pasaElControlDeAcceso());
     }
 
+    @Test
+    void elMonitoreoDeLaIntegracionExigeElPermisoOperativoDeEventos() throws Exception {
+        for (String ruta : List.of("/api/interacciones/eventos/calificaciones/resumen",
+                "/api/comportamiento/eventos/salidas-riesgo/resumen")) {
+            mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+            mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                    .andExpect(status().isForbidden());
+            mvc.perform(get(ruta).header("Authorization", bearer("luis", "GERENTE_COMERCIAL", PERMISOS_GERENTE)))
+                    .andExpect(status().isForbidden());
+            mvc.perform(get(ruta).header("Authorization", bearerAdministrador())).andExpect(pasaElControlDeAcceso());
+        }
+        // El Agente tiene INTERACCIONES_REGISTRAR, que no alcanza para reprocesar.
+        for (String ruta : List.of("/api/interacciones/eventos/calificaciones/7/reprocesar",
+                "/api/comportamiento/eventos/salidas-riesgo/7/reprocesar")) {
+            mvc.perform(post(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                    .andExpect(status().isForbidden());
+            mvc.perform(post(ruta).header("Authorization", bearerAdministrador())).andExpect(pasaElControlDeAcceso());
+        }
+    }
+
     // --- Historial de compras (SCRUM-16): accesible solo con INDICADORES_CONSULTAR ---
 
     @Test

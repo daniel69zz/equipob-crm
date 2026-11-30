@@ -216,6 +216,9 @@ public class SecurityConfig {
                         // SCRUM-639: el tiempo de resolucion de los KPIs (SCRUM-634) es una consulta interna de
                         // servicio-segmentacion; el Agente tiene INTERACCIONES_CONSULTAR y no debe verlo por aqui.
                         .requestMatchers("/api/interacciones/reportes/**").denyAll()
+                        // SCRUM-713: monitoreo y reproceso de los eventos RIO-CRM-07, con el permiso operativo de la
+                        // bitacora de eventos; va antes de la regla general, que dejaria pasar al Agente.
+                        .requestMatchers("/api/interacciones/eventos/**").hasAuthority(EVENTOS_REPROCESAR)
                         .requestMatchers(HttpMethod.GET, "/api/interacciones/**").hasAuthority(INTERACCIONES_CONSULTAR)
                         .requestMatchers("/api/interacciones/**").hasAuthority(INTERACCIONES_REGISTRAR)
 

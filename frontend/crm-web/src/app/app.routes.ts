@@ -35,6 +35,7 @@ import { HistorialClienteComponent } from './features/interacciones/historial-cl
 import { NotificacionesComponent } from './features/interacciones/notificaciones.component';
 import { SugerenciasComponent } from './features/clientes/sugerencias.component';
 import { BitacoraIngestaComponent } from './features/ingesta/bitacora-ingesta.component';
+import { MonitoreoIntegracionComponent } from './features/ingesta/monitoreo-integracion.component';
 import { RolesComponent } from './features/admin/roles.component';
 import { UsuariosComponent } from './features/admin/usuarios.component';
 import { InicioComponent } from './features/inicio/inicio.component';
@@ -215,6 +216,13 @@ export const routes: Routes = [
       {
         path: 'eventos',
         component: BitacoraIngestaComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.EVENTOS_REPROCESAR },
+      },
+      // SCRUM-713: monitoreo de la integración con Marketplace y Ventas (RIO-CRM-07 y RIO-CRM-08).
+      {
+        path: 'eventos/monitoreo',
+        component: MonitoreoIntegracionComponent,
         canActivate: [permisoGuard],
         data: { permiso: Permisos.EVENTOS_REPROCESAR },
       },

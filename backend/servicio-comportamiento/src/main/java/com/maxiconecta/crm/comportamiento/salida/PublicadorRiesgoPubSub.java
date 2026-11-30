@@ -22,7 +22,12 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-/** SCRUM-656: entrega al menos una vez con UUID estable y una transacción por mensaje confirmado. */
+/**
+ * SCRUM-656: entrega al menos una vez con UUID estable y una transacción por mensaje confirmado. SCRUM-712: cada fallo
+ * espera el doble que el anterior (5, 10, 20 y 40 s) y en el intento {@code max-intentos} (5) el aviso pasa a
+ * mensajes muertos ({@code MUERTO}) con el motivo en {@code ultimo_error}; ya no se intenta ni detiene los avisos
+ * siguientes del cliente, y solo vuelve a publicarse si el administrador lo reprocesa.
+ */
 @Component
 @ConditionalOnProperty(name = "comportamiento.salida-riesgo.enabled", havingValue = "true")
 public class PublicadorRiesgoPubSub {
@@ -35,14 +40,16 @@ public class PublicadorRiesgoPubSub {
     private final String topico;
     private final int lote;
     private final long esperaSegundos;
+    private final int maxIntentos;
 
     public PublicadorRiesgoPubSub(JdbcTemplate jdbc, PubSubTemplate pubsub,
                                  ObjectProvider<DestinoRiesgoExterno> externo, ObjectMapper json,
                                  ContextoClienteRiesgo contexto, PlatformTransactionManager gestor,
                                  @Value("${comportamiento.salida-riesgo.topico:ucb-sis323-sub-b}") String topico,
                                  @Value("${comportamiento.salida-riesgo.lote:20}") int lote,
-                                 @Value("${comportamiento.salida-riesgo.espera-segundos:10}") long esperaSegundos) {
-        if (topico.isBlank() || lote < 1 || esperaSegundos < 1) {
+                                 @Value("${comportamiento.salida-riesgo.espera-segundos:10}") long esperaSegundos,
+                                 @Value("${comportamiento.salida-riesgo.max-intentos:5}") int maxIntentos) {
+        if (topico.isBlank() || lote < 1 || esperaSegundos < 1 || maxIntentos < 1) {
             throw new IllegalArgumentException("Configuracion de salida de riesgo Pub/Sub invalida");
         }
         this.jdbc = jdbc;
@@ -55,6 +62,7 @@ public class PublicadorRiesgoPubSub {
         this.topico = topico;
         this.lote = lote;
         this.esperaSegundos = esperaSegundos;
+        this.maxIntentos = maxIntentos;
     }
 
     @Scheduled(fixedDelayString = "${comportamiento.salida-riesgo.intervalo-ms:5000}",
@@ -72,10 +80,10 @@ public class PublicadorRiesgoPubSub {
                 SELECT s.secuencia, s.id_evento, s.cliente_id, s.contenido::text, s.intentos,
                        s.contextualizado_en IS NOT NULL AS contextualizado
                 FROM comportamiento.salida_riesgo_abandono s
-                WHERE s.publicado_en IS NULL AND s.proximo_intento <= now()
+                WHERE s.publicado_en IS NULL AND s.estado <> 'MUERTO' AND s.proximo_intento <= now()
                   AND NOT EXISTS (SELECT 1 FROM comportamiento.salida_riesgo_abandono anterior
                       WHERE anterior.cliente_id = s.cliente_id AND anterior.secuencia < s.secuencia
-                        AND anterior.publicado_en IS NULL)
+                        AND anterior.publicado_en IS NULL AND anterior.estado <> 'MUERTO')
                 ORDER BY s.secuencia LIMIT 1 FOR UPDATE OF s SKIP LOCKED
                 """, (r, n) -> new Pendiente(r.getLong("secuencia"), r.getObject("id_evento", UUID.class),
                 r.getLong("cliente_id"), r.getString("contenido"), r.getInt("intentos"), r.getBoolean("contextualizado")));
@@ -109,16 +117,26 @@ public class PublicadorRiesgoPubSub {
             }
             long demora = Math.min(3600L, 5L * (1L << Math.min(evento.intentos(), 10)));
             String error = ex.getClass().getSimpleName() + ": " + ex.getMessage();
+            boolean muerto = evento.intentos() + 1 >= maxIntentos;
+            String estado = muerto ? "MUERTO" : "ERROR";
             jdbc.update("""
-                    UPDATE comportamiento.salida_riesgo_abandono SET estado = 'ERROR', intentos = intentos + 1,
-                        ultimo_error = ?, proximo_intento = now() + (? * interval '1 second') WHERE secuencia = ?
-                    """, error.substring(0, Math.min(1000, error.length())), demora, evento.secuencia());
+                    UPDATE comportamiento.salida_riesgo_abandono SET estado = ?, intentos = intentos + 1,
+                        ultimo_error = ?, proximo_intento = now() + (? * interval '1 second'),
+                        muerto_en = CASE WHEN ? THEN now() END,
+                        resultado_reproceso = CASE WHEN reprocesado_en IS NOT NULL AND resultado_reproceso IS NULL
+                            THEN ? ELSE resultado_reproceso END
+                    WHERE secuencia = ?
+                    """, estado, error.substring(0, Math.min(1000, error.length())), demora, muerto, estado,
+                    evento.secuencia());
             return true;
         }
         // Una caída de BD después del envío revierte la fila: se reentregará con el mismo idEvento.
         jdbc.update("""
                 UPDATE comportamiento.salida_riesgo_abandono SET estado = 'PUBLICADO', publicado_en = now(),
-                    id_mensaje = ?, intentos = intentos + 1, ultimo_error = NULL WHERE secuencia = ?
+                    id_mensaje = ?, intentos = intentos + 1, ultimo_error = NULL,
+                    resultado_reproceso = CASE WHEN reprocesado_en IS NOT NULL AND resultado_reproceso IS NULL
+                        THEN 'PUBLICADO' ELSE resultado_reproceso END
+                WHERE secuencia = ?
                 """, idMensaje, evento.secuencia());
         return true;
     }
