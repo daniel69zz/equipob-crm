@@ -215,6 +215,16 @@ public class SecurityConfig {
                         // la ve; va antes de la regla que deniega las escrituras bajo /api/segmentacion/reportes/**.
                         .requestMatchers(HttpMethod.POST, "/api/segmentacion/reportes/alertas-kpi/*/leida")
                             .hasAuthority(REPORTES_CONSULTAR)
+                        // SCRUM-749: cada usuario que ve los reportes se suscribe o se da de baja del resumen semanal
+                        // de KPIs (SCRUM-717); va antes de la regla que deniega las escrituras bajo los reportes.
+                        .requestMatchers(HttpMethod.PUT, "/api/segmentacion/reportes/resumen-semanal/suscripcion")
+                            .hasAuthority(REPORTES_CONSULTAR)
+                        .requestMatchers(HttpMethod.DELETE, "/api/segmentacion/reportes/resumen-semanal/suscripcion")
+                            .hasAuthority(REPORTES_CONSULTAR)
+                        // La baja desde el enlace del correo es publica: quien lo abre puede no tener sesion. El
+                        // token de la suscripcion identifica al suscriptor; GET solo muestra la confirmacion.
+                        .requestMatchers(HttpMethod.GET, "/api/segmentacion/resumen-semanal/baja").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/segmentacion/resumen-semanal/baja").permitAll()
                         // Reportes de distribucion de clientes (SCRUM-57, SCRUM-462): permiso propio de los
                         // perfiles de analisis comercial, asi que su regla va antes de la generica.
                         .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/**")
