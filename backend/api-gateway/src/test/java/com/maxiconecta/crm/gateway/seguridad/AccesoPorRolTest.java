@@ -24,6 +24,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -763,6 +764,37 @@ class AccesoPorRolTest {
             mvc.perform(get(ruta).header("Authorization", bearer("luis", "GERENTE_COMERCIAL",
                     conReportes(PERMISOS_GERENTE)))).andExpect(pasaElControlDeAcceso());
         }
+    }
+
+    // --- Resumen semanal de KPIs por correo (SCRUM-717, SCRUM-750) ---
+
+    @Test
+    void suscribirseAlResumenSemanalExigeConsultarLosReportes() throws Exception {
+        String ruta = "/api/segmentacion/reportes/resumen-semanal/suscripcion";
+        mvc.perform(put(ruta)).andExpect(status().isUnauthorized());
+        mvc.perform(delete(ruta)).andExpect(status().isUnauthorized());
+        String agente = bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE);
+        mvc.perform(get(ruta).header("Authorization", agente)).andExpect(status().isForbidden());
+        mvc.perform(put(ruta).header("Authorization", agente)).andExpect(status().isForbidden());
+        mvc.perform(delete(ruta).header("Authorization", agente)).andExpect(status().isForbidden());
+        String gerente = bearer("luis", "GERENTE_COMERCIAL", conReportes(PERMISOS_GERENTE));
+        mvc.perform(get(ruta).header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(put(ruta).header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(delete(ruta).header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+        // Las demás escrituras bajo los reportes se siguen denegando.
+        mvc.perform(post(ruta).header("Authorization", gerente)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void laBajaDesdeElEnlaceDelCorreoNoPideSesion() throws Exception {
+        String ruta = "/api/segmentacion/resumen-semanal/baja";
+        mvc.perform(get(ruta).param("token", "00000000-0000-0000-0000-000000000000"))
+                .andExpect(pasaElControlDeAcceso());
+        mvc.perform(post(ruta).param("token", "00000000-0000-0000-0000-000000000000"))
+                .andExpect(pasaElControlDeAcceso());
+        // Solo esa ruta es pública: el resto de segmentación sigue pidiendo sesión.
+        mvc.perform(post("/api/segmentacion/resumen-semanal/otra")).andExpect(status().isUnauthorized());
+        mvc.perform(delete(ruta)).andExpect(status().isUnauthorized());
     }
 
     // --- Dashboards por rol (SCRUM-716, SCRUM-745) ---

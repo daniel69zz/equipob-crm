@@ -96,6 +96,10 @@ crm:
     zona: ${KPI_ZONA:America/La_Paz}
     # Corre a la 01:00 de la zona del negocio y calcula el día anterior.
     cron: ${KPI_CRON:0 0 1 * * *}
+    # SCRUM-747: resumen semanal por correo a los suscriptores (SCRUM-717). Los lunes a las 08:00 y, como reintento,
+    # cada hora hasta las 12:00: cada corrida envia solo a quien todavia no lo recibio.
+    resumen-semanal:
+      cron: ${KPI_RESUMEN_SEMANAL_CRON:0 0 8-12 * * MON}
   # SCRUM-701: correo de las alertas de KPIs en rojo a los gerentes (SCRUM-666).
   alertas:
     correo:

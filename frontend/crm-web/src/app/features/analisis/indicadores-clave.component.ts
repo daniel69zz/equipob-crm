@@ -7,6 +7,7 @@ import { ExportarKpisComponent } from './exportar-kpis.component';
 import { RouterLink } from '@angular/router';
 import { Kpi, KpisService, SerieKpis, formatoKpi } from './kpis.service';
 import { VariacionKpiComponent } from './variacion-kpi.component';
+import { ResumenSemanalComponent } from './resumen-semanal.component';
 
 /**
  * Indicadores clave del CRM (SCRUM-711): los 7 KPIs del periodo elegido, cada uno con su valor al cierre del periodo,
@@ -16,13 +17,15 @@ import { VariacionKpiComponent } from './variacion-kpi.component';
 @Component({
   selector: 'app-indicadores-clave',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, VariacionKpiComponent, ExportarKpisComponent],
+  imports: [DatePipe, FormsModule, RouterLink, VariacionKpiComponent, ExportarKpisComponent, ResumenSemanalComponent],
   template: `
     <div class="encabezado">
       <div>
         <h1>Indicadores clave</h1>
         <p class="subtitulo">Los 7 KPIs del CRM, comparados con el periodo anterior de igual duración.</p>
       </div>
+      <!-- SCRUM-749: resumen semanal por correo (SCRUM-717). -->
+      <app-resumen-semanal />
     </div>
 
     <form class="tarjeta filtros" (ngSubmit)="cargar()" novalidate aria-label="Periodo">

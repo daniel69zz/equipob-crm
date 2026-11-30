@@ -89,6 +89,8 @@ Las reglas se evalúan en este orden; la primera que coincide decide.
 | `/api/segmentacion/reportes/kpis/exportar` y `/api/segmentacion/reportes/kpis/*/clientes/exportar` | GET | `REPORTES_CONSULTAR` **y** `REPORTES_EXPORTAR`: la serie de los KPIs y el detalle de clientes en Excel o CSV (SCRUM-715, SCRUM-738). servicio-segmentacion lo vuelve a comprobar |
 | `/api/segmentacion/reportes/kpis/metas/*` | PUT, DELETE | `REPORTES_CONSULTAR` **y** `KPI_METAS_CONFIGURAR`: cambiar o quitar la meta de un KPI (SCRUM-693, regla anterior a la de los reportes). servicio-segmentacion lo vuelve a comprobar |
 | `/api/segmentacion/reportes/alertas-kpi/*/leida` | POST | `REPORTES_CONSULTAR`: marcar como leída una alerta de KPI en rojo (SCRUM-666, SCRUM-702); regla anterior a la que deniega las escrituras bajo los reportes |
+| `/api/segmentacion/reportes/resumen-semanal/suscripcion` | PUT, DELETE | `REPORTES_CONSULTAR`: suscribirse o darse de baja del resumen semanal de KPIs por correo (SCRUM-717, SCRUM-749); regla anterior a la que deniega las escrituras bajo los reportes. servicio-segmentacion lo vuelve a comprobar |
+| `/api/segmentacion/resumen-semanal/baja` | GET, POST | Pública: baja desde el enlace del correo con el token de la suscripción (SCRUM-749). GET solo muestra la confirmación; POST da de baja |
 | `/api/segmentacion/reportes/**` | GET | `REPORTES_CONSULTAR`: reportes de clientes, panel de indicadores y serie de KPIs (SCRUM-57, SCRUM-59, SCRUM-462, SCRUM-639, regla anterior a la genérica). Los métodos de escritura se deniegan |
 | `/api/segmentacion/**` | GET | `SEGMENTOS_CONSULTAR` |
 | `/api/segmentacion/**` | POST, PUT, PATCH, DELETE | `SEGMENTACION_CONFIGURAR` |
