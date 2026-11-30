@@ -1,5 +1,7 @@
 # Documentación
 
+- [Resumen de KPIs en el inicio (SCRUM-756)](segmentacion/resumen-kpis-inicio.md): siete tarjetas con semáforo, detalle de clientes y permisos; [diagramas](segmentacion/resumen-kpis-inicio-diagramas.md).
+
 - [Filtros y exportación de los cuatro dashboards (SCRUM-667)](segmentacion/dashboards-filtros-exportacion.md): periodo y segmento, URL compartida, PDF con gráficos y auditoría; [diagramas](segmentacion/dashboards-filtros-exportacion-diagramas.md).
 
 - [Publicación de clientes en riesgo de abandono (SCRUM-652)](compra/publicacion-riesgo-abandono.md): contrato RIO-CRM-08, bandeja transaccional, reintentos, consulta de estados y configuración; [diagramas](compra/publicacion-riesgo-abandono-diagramas.md).
