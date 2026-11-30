@@ -7,6 +7,7 @@
 - [Reportes programados (SCRUM-61)](compra/reportes-programados.md): periodicidad, filtros, avisos, historial y descarga; [diagramas](compra/reportes-programados-diagramas.md).
 
 - [Simulación de segmentación (SCRUM-29)](segmentacion/simulacion.md): flujo, contrato, límites y nueve subtareas; [diagramas](segmentacion/simulacion-diagramas.md) y [verificación](segmentacion/simulacion-verificacion.md).
+- [Alertas de KPIs en rojo (SCRUM-666)](segmentacion/alertas-kpi.md): alerta al pasar a rojo tras el cálculo diario sin duplicarla, campana con marcar como leída, correo a los gerentes y diagramas ([diagramas](segmentacion/alertas-kpi-diagramas.md)).
 
 - [Consulta de preferencias (SCRUM-43)](preferencias/consulta-preferencias.md): pantalla, acceso por rol, integración y pruebas; [diagramas](preferencias/consulta-diagramas.md).
 - [Sugerencia de categorías afines (SCRUM-44)](preferencias/sugerencia-categorias.md): criterio de afinidad por segmento, motivos sin sugerencias, API, permisos y pruebas; [diagramas](preferencias/sugerencia-categorias-diagramas.md).
