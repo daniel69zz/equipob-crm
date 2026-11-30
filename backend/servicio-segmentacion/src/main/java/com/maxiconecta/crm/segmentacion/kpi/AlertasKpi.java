@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -61,7 +63,16 @@ public class AlertasKpi {
             }
         }
         // El correo va después de guardar: si el servidor de correo falla, la alerta ya está en la campana.
-        nuevas.forEach(notificador::notificar);
+        if (!nuevas.isEmpty() && TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    nuevas.forEach(notificador::notificar);
+                }
+            });
+        } else {
+            nuevas.forEach(notificador::notificar);
+        }
         return nuevas;
     }
 

@@ -9,6 +9,8 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -39,6 +41,7 @@ public class NotificadorAlertasKpi {
         this.urlCrm = urlCrm;
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void notificar(Alerta alerta) {
         List<String> gerentes = jdbc.queryForList("""
                 SELECT u.correo FROM seguridad.usuario u JOIN seguridad.rol r ON r.id = u.rol_id
