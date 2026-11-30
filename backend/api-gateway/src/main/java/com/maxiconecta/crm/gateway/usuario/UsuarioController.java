@@ -1,6 +1,7 @@
 package com.maxiconecta.crm.gateway.usuario;
 
 import com.maxiconecta.crm.gateway.usuario.UsuarioDtos.AsignarRolRequest;
+import com.maxiconecta.crm.gateway.usuario.UsuarioDtos.CambiarCorreoRequest;
 import com.maxiconecta.crm.gateway.usuario.UsuarioDtos.CrearUsuarioRequest;
 import com.maxiconecta.crm.gateway.usuario.UsuarioDtos.UsuarioResponse;
 import jakarta.validation.Valid;
@@ -43,6 +44,13 @@ public class UsuarioController {
     public UsuarioResponse asignarRol(@PathVariable Long id, @Valid @RequestBody AsignarRolRequest solicitud,
                                       Authentication autenticacion) {
         return UsuarioResponse.de(usuarioService.asignarRol(id, solicitud.rol(), actor(autenticacion)));
+    }
+
+    /** SCRUM-701: el correo al que llegan las alertas de KPIs en rojo (SCRUM-666). */
+    @PutMapping("/{id}/correo")
+    public UsuarioResponse cambiarCorreo(@PathVariable Long id, @Valid @RequestBody CambiarCorreoRequest solicitud,
+                                         Authentication autenticacion) {
+        return UsuarioResponse.de(usuarioService.cambiarCorreo(id, solicitud.correo(), actor(autenticacion)));
     }
 
     @PatchMapping("/{id}/desactivar")

@@ -30,6 +30,9 @@ public class Usuario {
     @Column(nullable = false)
     private String passwordHash;
 
+    /** SCRUM-701: para las alertas por correo (SCRUM-666); opcional. */
+    private String correo;
+
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "rol_id")
     private Rol rol;
@@ -64,6 +67,14 @@ public class Usuario {
 
     public String getNombreUsuario() {
         return nombreUsuario;
+    }
+
+    public String getCorreo() {
+        return correo;
+    }
+
+    public void cambiarCorreo(String correo) {
+        this.correo = correo == null || correo.isBlank() ? null : correo.strip();
     }
 
     public String getNombreCompleto() {

@@ -24,13 +24,15 @@ public class ProcesoDiarioKpis {
 
     private final CalculoKpis calculo;
     private final FotografiasKpi fotografias;
+    private final AlertasKpi alertas;
     private final Clock reloj;
     private final ZoneId zona;
 
-    public ProcesoDiarioKpis(CalculoKpis calculo, FotografiasKpi fotografias, Clock reloj,
+    public ProcesoDiarioKpis(CalculoKpis calculo, FotografiasKpi fotografias, AlertasKpi alertas, Clock reloj,
                              @Value("${crm.kpis.zona}") ZoneId zona) {
         this.calculo = calculo;
         this.fotografias = fotografias;
+        this.alertas = alertas;
         this.reloj = reloj;
         this.zona = zona;
     }
@@ -46,6 +48,8 @@ public class ProcesoDiarioKpis {
         fotografias.guardar(kpis);
         log.info("KPIs del {} guardados: {} con valor, {} sin datos", fecha,
                 kpis.stream().filter(k -> !k.sinDatos()).count(), kpis.stream().filter(FotografiaKpi::sinDatos).count());
+        // SCRUM-700: con las fotografías guardadas, las alertas de los KPIs que quedaron en rojo (SCRUM-666).
+        alertas.evaluar(fecha, kpis);
         return kpis;
     }
 }

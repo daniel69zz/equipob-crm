@@ -69,10 +69,21 @@ public class UsuarioService {
         Rol rol = rolService.buscarActivoPorCodigo(solicitud.rol());
         Usuario usuario = new Usuario(solicitud.nombreUsuario(), solicitud.nombreCompleto(),
                 passwordEncoder.encode(solicitud.password()), rol);
+        usuario.cambiarCorreo(solicitud.correo());
         Usuario guardado = usuarioRepository.save(usuario);
         auditoriaService.registrar(actor, AuditoriaService.USUARIO_CREADO, "USUARIO", guardado.getId(),
                 "usuario=" + guardado.getNombreUsuario() + "; rol=" + rol.getCodigo());
         return guardado;
+    }
+
+    /** SCRUM-701: el correo al que llegan las alertas de KPIs; vacío lo quita. */
+    @Transactional
+    public Usuario cambiarCorreo(Long id, String correo, String actor) {
+        Usuario usuario = buscar(id);
+        usuario.cambiarCorreo(correo);
+        auditoriaService.registrar(actor, AuditoriaService.USUARIO_CORREO_CAMBIADO, "USUARIO", usuario.getId(),
+                "usuario=" + usuario.getNombreUsuario() + "; correo=" + (usuario.getCorreo() == null ? "sin correo" : "configurado"));
+        return usuario;
     }
 
     @Transactional

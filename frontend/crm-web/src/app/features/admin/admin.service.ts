@@ -8,6 +8,8 @@ export interface UsuarioInterno {
   nombreCompleto: string;
   rol: string;
   activo: boolean;
+  /** SCRUM-701: donde llegan las alertas de KPIs en rojo si es gerente (SCRUM-666). */
+  correo: string | null;
 }
 
 export interface Rol {
@@ -62,7 +64,11 @@ export class AdminService {
     return this.http.put<UsuarioInterno>(`/api/admin/usuarios/${idUsuario}/rol`, { rol });
   }
 
-  desactivarUsuario(idUsuario: number): Observable<UsuarioInterno> {
+  cambiarCorreo(idUsuario: number, correo: string): Observable<UsuarioInterno> {
+    return this.http.put<UsuarioInterno>(`/api/admin/usuarios/${idUsuario}/correo`, { correo: correo.trim() || null });
+  }
+
+    desactivarUsuario(idUsuario: number): Observable<UsuarioInterno> {
     return this.http.patch<UsuarioInterno>(`/api/admin/usuarios/${idUsuario}/desactivar`, {});
   }
 }

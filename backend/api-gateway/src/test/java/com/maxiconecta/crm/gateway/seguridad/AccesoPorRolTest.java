@@ -548,6 +548,34 @@ class AccesoPorRolTest {
         mvc.perform(post(ruta).header("Authorization", gerente)).andExpect(status().isForbidden());
     }
 
+    // --- Alertas de KPIs en rojo (SCRUM-666, SCRUM-703) ---
+
+    @Test
+    void laCampanaDeAlertasEsDeQuienConsultaLosReportesYSoloPermiteMarcarlasComoLeidas() throws Exception {
+        String gerente = bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"));
+        String agente = bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE);
+        String ruta = "/api/segmentacion/reportes/alertas-kpi";
+
+        mvc.perform(get(ruta).header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(post(ruta + "/7/leida").header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(get(ruta).header("Authorization", agente)).andExpect(status().isForbidden());
+        mvc.perform(post(ruta + "/7/leida").header("Authorization", agente)).andExpect(status().isForbidden());
+        // Crear o borrar alertas a mano sigue denegado.
+        mvc.perform(post(ruta).header("Authorization", gerente)).andExpect(status().isForbidden());
+        mvc.perform(post(ruta + "/7/leida")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void elCorreoDeUnUsuarioLoCambiaSoloElAdministradorYDebeSerValido() throws Exception {
+        String ruta = "/api/admin/usuarios/7/correo";
+        mvc.perform(put(ruta).header("Authorization", bearer("luis", "GERENTE_COMERCIAL", PERMISOS_GERENTE))
+                        .contentType("application/json").content("{\"correo\":\"luis@maxiconecta.bo\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(ruta).header("Authorization", bearerAdministrador())
+                        .contentType("application/json").content("{\"correo\":\"no-es-un-correo\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void losDatosDeLosKpisNoSeExponenNiAlAdministrador() throws Exception {
         String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
