@@ -624,6 +624,21 @@ class AccesoPorRolTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void elDashboardDeFidelizacionExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
+        String ruta = "/api/segmentacion/reportes/dashboard-fidelizacion";
+        mvc.perform(get(ruta).header("Authorization",
+                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                .andExpect(pasaElControlDeAcceso());
+        // El Agente tiene PUNTOS_CONSULTAR, pero no el permiso de reportes.
+        mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
+        mvc.perform(get("/api/fidelizacion/reportes/dashboard-fidelizacion").header("Authorization", admin))
+                .andExpect(status().isForbidden());
+    }
+
     // --- Reporte comparativo entre periodos y su exportación (SCRUM-62, SCRUM-500) ---
 
     @Test
