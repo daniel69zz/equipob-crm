@@ -749,6 +749,22 @@ class AccesoPorRolTest {
                 "DASHBOARD_FIDELIZACION"), "DASHBOARD_ATENCION");
     }
 
+    // --- Exportación de los KPIs a Excel y CSV (SCRUM-715, SCRUM-740) ---
+
+    @Test
+    void exportarLosKpisYSusClientesExigeConsultarYExportarLosReportes() throws Exception {
+        for (String ruta : List.of("/api/segmentacion/reportes/kpis/exportar",
+                "/api/segmentacion/reportes/kpis/K3/clientes/exportar")) {
+            mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+            mvc.perform(get(ruta).header("Authorization", bearer("luis", "GERENTE_COMERCIAL",
+                    agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR")))).andExpect(status().isForbidden());
+            mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION",
+                    agregar(PERMISOS_AGENTE, "REPORTES_EXPORTAR")))).andExpect(status().isForbidden());
+            mvc.perform(get(ruta).header("Authorization", bearer("luis", "GERENTE_COMERCIAL",
+                    conReportes(PERMISOS_GERENTE)))).andExpect(pasaElControlDeAcceso());
+        }
+    }
+
     // --- Dashboards por rol (SCRUM-716, SCRUM-745) ---
 
     @Test
