@@ -77,6 +77,7 @@ Las reglas se evalúan en este orden; la primera que coincide decide.
 | `/api/segmentacion/criterios` y `/api/segmentacion/criterios/**` | Todos | Rol `ADMINISTRADOR_CRM` **y** `SEGMENTACION_CONFIGURAR` (regla anterior a la genérica) |
 | `/api/segmentacion/clientes/*/historial-segmentos` | GET | `SEGMENTOS_CONSULTAR`; los métodos de escritura y las subrutas se deniegan antes de la regla genérica |
 | `/api/segmentacion/reportes/kpis/metas/*` | PUT, DELETE | `REPORTES_CONSULTAR` **y** `KPI_METAS_CONFIGURAR`: cambiar o quitar la meta de un KPI (SCRUM-693, regla anterior a la de los reportes). servicio-segmentacion lo vuelve a comprobar |
+| `/api/segmentacion/reportes/alertas-kpi/*/leida` | POST | `REPORTES_CONSULTAR`: marcar como leída una alerta de KPI en rojo (SCRUM-666, SCRUM-702); regla anterior a la que deniega las escrituras bajo los reportes |
 | `/api/segmentacion/reportes/**` | GET | `REPORTES_CONSULTAR`: reportes de clientes, panel de indicadores y serie de KPIs (SCRUM-57, SCRUM-59, SCRUM-462, SCRUM-639, regla anterior a la genérica). Los métodos de escritura se deniegan |
 | `/api/segmentacion/**` | GET | `SEGMENTOS_CONSULTAR` |
 | `/api/segmentacion/**` | POST, PUT, PATCH, DELETE | `SEGMENTACION_CONFIGURAR` |

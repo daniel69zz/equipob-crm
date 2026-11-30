@@ -173,6 +173,10 @@ public class SecurityConfig {
                             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(REPORTES_CONSULTAR),
                                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(KPI_METAS_CONFIGURAR)))
+                        // SCRUM-702: marcar como leida una alerta de KPI en rojo (SCRUM-666) es del mismo usuario que
+                        // la ve; va antes de la regla que deniega las escrituras bajo /api/segmentacion/reportes/**.
+                        .requestMatchers(HttpMethod.POST, "/api/segmentacion/reportes/alertas-kpi/*/leida")
+                            .hasAuthority(REPORTES_CONSULTAR)
                         // Reportes de distribucion de clientes (SCRUM-57, SCRUM-462): permiso propio de los
                         // perfiles de analisis comercial, asi que su regla va antes de la generica.
                         .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/**")
