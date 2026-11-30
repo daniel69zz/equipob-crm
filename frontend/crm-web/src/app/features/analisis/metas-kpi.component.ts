@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import {
@@ -13,6 +13,9 @@ import {
   validarMetaKpi,
 } from './metas-kpi.service';
 import { TarjetaKpiComponent } from './tarjeta-kpi.component';
+import { AuthService } from '../../core/auth/auth.service';
+import { Permisos } from '../../core/auth/sesion';
+import { RecalculoKpisComponent } from './recalculo-kpis.component';
 
 interface Edicion {
   meta: number | null;
@@ -28,7 +31,7 @@ interface Edicion {
 @Component({
   selector: 'app-metas-kpi',
   standalone: true,
-  imports: [FormsModule, DatePipe, TarjetaKpiComponent],
+  imports: [FormsModule, DatePipe, TarjetaKpiComponent, RecalculoKpisComponent],
   template: `
     <header>
       <p class="eyebrow">Análisis</p>
@@ -51,6 +54,8 @@ interface Edicion {
         }
       </ul>
     </section>
+
+    @if (puedeRecalcular()) { <app-recalculo-kpis (completado)="cargarSemaforos()" /> }
 
     <ul class="metas" aria-label="Metas de los KPIs">
       @for (kpi of metas(); track kpi.codigo) {
@@ -152,6 +157,10 @@ interface Edicion {
 })
 export class MetasKpiComponent {
   private readonly api = inject(MetasKpiService);
+  private readonly auth = inject(AuthService);
+  readonly puedeRecalcular = computed(() => this.auth.sesion()?.rol === 'ADMINISTRADOR_CRM'
+    && this.auth.tienePermiso(Permisos.REPORTES_CONSULTAR)
+    && this.auth.tienePermiso(Permisos.KPI_METAS_CONFIGURAR));
 
   readonly metas = signal<MetaKpi[]>([]);
   readonly historial = signal<CambioMetaKpi[]>([]);
@@ -260,7 +269,7 @@ export class MetasKpiComponent {
   }
 
   /** SCRUM-696: las mismas tarjetas que los dashboards, para ver el efecto de cada meta. */
-  private cargarSemaforos() {
+  cargarSemaforos() {
     this.errorSemaforos.set('');
     this.api.semaforos().subscribe({
       next: serie => this.semaforos.set(serie.kpis),
