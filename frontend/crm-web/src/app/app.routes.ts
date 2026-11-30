@@ -172,7 +172,7 @@ export const routes: Routes = [
         path: 'analisis/dashboard-clientes',
         component: DashboardClientesComponent,
         canActivate: [permisoGuard],
-        data: { permiso: Permisos.REPORTES_CONSULTAR },
+        data: { permisos: [Permisos.REPORTES_CONSULTAR, Permisos.DASHBOARD_CLIENTES] },
       },
       // SCRUM-695: metas y umbrales de los KPIs (SCRUM-665); el servidor exige además REPORTES_CONSULTAR.
       {
@@ -193,7 +193,7 @@ export const routes: Routes = [
         path: 'analisis/dashboard-atencion',
         component: DashboardAtencionComponent,
         canActivate: [permisoGuard],
-        data: { permiso: Permisos.REPORTES_CONSULTAR },
+        data: { permisos: [Permisos.REPORTES_CONSULTAR, Permisos.DASHBOARD_ATENCION] },
       },
       // SCRUM-61: reportes programados; el servidor exige además consultar y exportar.
       {
@@ -214,14 +214,14 @@ export const routes: Routes = [
         path: 'analisis/dashboard-comercial',
         component: DashboardComercialComponent,
         canActivate: [permisoGuard],
-        data: { permiso: Permisos.REPORTES_CONSULTAR },
+        data: { permisos: [Permisos.REPORTES_CONSULTAR, Permisos.DASHBOARD_COMERCIAL] },
       },
       // SCRUM-663: dashboard de fidelización, con el permiso de los reportes.
       {
         path: 'analisis/dashboard-fidelizacion',
         component: DashboardFidelizacionComponent,
         canActivate: [permisoGuard],
-        data: { permiso: Permisos.REPORTES_CONSULTAR },
+        data: { permisos: [Permisos.REPORTES_CONSULTAR, Permisos.DASHBOARD_FIDELIZACION] },
       },
       {
         path: 'perfiles/revision',
