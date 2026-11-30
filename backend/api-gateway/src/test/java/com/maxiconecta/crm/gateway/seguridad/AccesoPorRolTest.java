@@ -723,6 +723,22 @@ class AccesoPorRolTest {
     }
 
     @Test
+    void losCuatroPdfDeDashboardsExigenConsultaYExportacionYElGeneradorEsInterno() throws Exception {
+        for (String tipo : List.of("clientes", "comercial", "fidelizacion", "atencion")) {
+            String ruta = "/api/segmentacion/reportes/dashboard-" + tipo + "/exportar";
+            mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+            for (List<String> permisos : List.of(List.of("REPORTES_CONSULTAR"), List.of("REPORTES_EXPORTAR"))) {
+                mvc.perform(get(ruta).header("Authorization", bearer("analista", "GERENTE_COMERCIAL", permisos)))
+                        .andExpect(status().isForbidden());
+            }
+            mvc.perform(get(ruta).header("Authorization", bearer("analista", "GERENTE_COMERCIAL", conReportes(List.of()))))
+                    .andExpect(pasaElControlDeAcceso());
+        }
+        mvc.perform(post("/api/comportamiento/reportes/dashboard-pdf").header("Authorization", bearerAdministrador()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void programacionesExigenLosTresPermisosEnTodaOperacion() throws Exception {
         String ruta = "/api/comportamiento/reportes/programaciones";
         for (String rol : List.of("ADMINISTRADOR_CRM", "GERENTE_COMERCIAL")) {

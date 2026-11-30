@@ -46,6 +46,21 @@ class DashboardAtencionIntegracionTest extends IntegracionInteracciones {
     }
 
     @Test
+    void filtraCsatResolucionYCargaPorElMismoGrupoYPeriodo() throws Exception {
+        calificar("F-1", 5, "2026-11-10T10:00:00-04:00");
+        long id = registrar("CONSULTA");
+        jdbc.update("UPDATE interacciones.interaccion SET registrado_en='2026-11-11T12:00:00Z' WHERE id=?", id);
+        String cuerpo = "{\"clientes\":[" + CLIENTE + "]}";
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(RUTA)
+                .param("desde", DESDE).param("hasta", HASTA).contentType("application/json").content(cuerpo))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.satisfaccion.calificaciones").value(1))
+                .andExpect(jsonPath("$.carga", hasSize(1)));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(RUTA)
+                .param("desde", DESDE).param("hasta", HASTA).contentType("application/json").content("{\"clientes\":[]}"))
+                .andExpect(jsonPath("$.satisfaccion.calificaciones").value(0)).andExpect(jsonPath("$.carga", hasSize(0)));
+    }
+
+    @Test
     void calculaElCsatLaResolucionYLaCargaPorAgente() throws Exception {
         // Criterio 1: 3 calificaciones en la ventana, 2 de 4 o 5. La de 2 crea un reclamo.
         calificar("V-1", 5, "2026-11-10T10:00:00-04:00");
