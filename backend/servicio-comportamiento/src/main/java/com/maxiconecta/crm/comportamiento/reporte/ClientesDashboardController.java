@@ -8,6 +8,8 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,9 +35,10 @@ public class ClientesDashboardController {
             SELECT count(*) FROM (
                 SELECT c.id_cliente, min(c.fecha) AS primera FROM comportamiento.compra c
                  WHERE c.id_cliente IS NOT NULL AND c.monto_total - c.monto_revertido > 0 AND c.fecha < :hasta
+                   AND %s
                  GROUP BY c.id_cliente) p
              WHERE p.primera >= :desde
-            """;
+            """.formatted(AlcanceClientes.condicion("c.id_cliente"));
 
     private final AgregadoConsumoPeriodo agregado;
     private final CriterioInactividad criterio;
@@ -53,12 +56,24 @@ public class ClientesDashboardController {
     public ClientesDashboard clientes(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime desde,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime hasta) {
+        return filtrados(desde, hasta, new AlcanceClientes(null));
+    }
+
+    @PostMapping("/clientes-dashboard")
+    @Transactional(readOnly = true)
+    public ClientesDashboard filtrados(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime desde,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime hasta,
+            @RequestBody AlcanceClientes alcance) {
         if (!desde.isBefore(hasta)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "desde debe ser anterior a hasta");
         }
         int umbral = criterio.umbralDias();
-        long activos = agregado.clientesConComprasVinculadas(hasta.minusDays(umbral), hasta);
-        Long nuevos = jdbc.queryForObject(NUEVOS, new MapSqlParameterSource("desde", desde).addValue("hasta", hasta),
+        long activos = jdbc.queryForObject("SELECT count(DISTINCT c.id_cliente) FROM comportamiento.compra c "
+                + "WHERE c.id_cliente IS NOT NULL AND c.monto_total - c.monto_revertido > 0 "
+                + "AND c.fecha >= :activosDesde AND c.fecha < :hasta AND " + AlcanceClientes.condicion("c.id_cliente"),
+                alcance.parametros(new MapSqlParameterSource("activosDesde", hasta.minusDays(umbral)).addValue("hasta", hasta)), Long.class);
+        Long nuevos = jdbc.queryForObject(NUEVOS, alcance.parametros(new MapSqlParameterSource("desde", desde).addValue("hasta", hasta)),
                 Long.class);
         return new ClientesDashboard(activos, nuevos == null ? 0 : nuevos, umbral);
     }

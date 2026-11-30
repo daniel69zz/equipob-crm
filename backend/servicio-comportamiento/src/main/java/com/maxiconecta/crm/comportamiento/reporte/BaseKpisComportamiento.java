@@ -18,7 +18,7 @@ import java.time.OffsetDateTime;
 @Component
 public class BaseKpisComportamiento {
 
-    private static final String VIGENTE = "c.id_cliente IS NOT NULL AND c.monto_total - c.monto_revertido > 0";
+    private static final String VIGENTE = "c.id_cliente IS NOT NULL AND c.monto_total - c.monto_revertido > 0 AND " + AlcanceClientes.condicion("c.id_cliente");
 
     private static final String RETENIDOS = """
             SELECT count(DISTINCT c.id_cliente) FROM comportamiento.compra c
@@ -64,14 +64,27 @@ public class BaseKpisComportamiento {
      */
     @Transactional(readOnly = true)
     public KpisComportamiento calcular(OffsetDateTime desde, OffsetDateTime hasta) {
+        return calcular(desde, hasta, new AlcanceClientes(null), false);
+    }
+
+    @Transactional(readOnly = true)
+    public KpisComportamiento filtrados(OffsetDateTime desde, OffsetDateTime hasta, AlcanceClientes alcance) {
+        return calcular(desde, hasta, alcance, true);
+    }
+
+    private KpisComportamiento calcular(OffsetDateTime desde, OffsetDateTime hasta, AlcanceClientes alcance, boolean porPeriodo) {
         OffsetDateTime anteriorDesde = desde.minus(Duration.between(desde, hasta));
         MapSqlParameterSource ventana = new MapSqlParameterSource("desde", desde).addValue("hasta", hasta)
                 .addValue("anteriorDesde", anteriorDesde);
         MapSqlParameterSource anterior = new MapSqlParameterSource("desde", anteriorDesde).addValue("hasta", desde);
 
+        alcance.parametros(ventana);
+        alcance.parametros(anterior);
         long retenidos = jdbc.queryForObject(RETENIDOS, ventana, Long.class);
         long base = jdbc.queryForObject(CLIENTES, anterior, Long.class);
-        Fraccion riesgo = jdbc.queryForObject(RIESGO, new MapSqlParameterSource(), (fila, i) ->
+        Fraccion riesgo = jdbc.queryForObject(RIESGO + " WHERE " + AlcanceClientes.condicion("cliente_id")
+                + (porPeriodo ? " AND EXISTS (SELECT 1 FROM comportamiento.compra c WHERE c.id_cliente = cliente_id "
+                + "AND c.monto_total - c.monto_revertido > 0 AND c.fecha >= :desde AND c.fecha < :hasta)" : ""), ventana, (fila, i) ->
                 new Fraccion(BigDecimal.valueOf(fila.getLong("alto")), BigDecimal.valueOf(fila.getLong("activos"))));
         Fraccion ticket = jdbc.queryForObject(COMPRAS, ventana, (fila, i) ->
                 new Fraccion(fila.getBigDecimal("monto"), BigDecimal.valueOf(fila.getLong("compras"))));

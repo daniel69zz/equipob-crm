@@ -10,6 +10,8 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,7 +38,7 @@ import java.util.List;
 public class DashboardComercialController {
 
     static final int CLIENTES_TOP = 10;
-    private static final String VIGENTE = "c.id_cliente IS NOT NULL AND c.monto_total - c.monto_revertido > 0";
+    private static final String VIGENTE = "c.id_cliente IS NOT NULL AND c.monto_total - c.monto_revertido > 0 AND " + AlcanceClientes.condicion("c.id_cliente");
 
     private static final String VENTANA = """
             SELECT count(*) AS compras, coalesce(sum(c.monto_total - c.monto_revertido), 0) AS monto,
@@ -72,18 +74,28 @@ public class DashboardComercialController {
     @Transactional(readOnly = true)
     public DatosComercial datos(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime desde,
                                 @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime hasta) {
+        return filtrados(desde, hasta, new AlcanceClientes(null));
+    }
+
+    @PostMapping("/dashboard-comercial")
+    @Transactional(readOnly = true)
+    public DatosComercial filtrados(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime desde,
+                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime hasta,
+                                    @RequestBody AlcanceClientes alcance) {
         if (!desde.isBefore(hasta)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "desde debe ser anterior a hasta");
         }
         MapSqlParameterSource ventana = new MapSqlParameterSource("desde", desde).addValue("hasta", hasta)
                 .addValue("limite", CLIENTES_TOP);
+        alcance.parametros(ventana);
         Ventana datos = jdbc.queryForObject(VENTANA, ventana, (r, n) -> new Ventana(r.getLong("compras"),
                 r.getBigDecimal("monto"), r.getLong("clientes")));
         Acumulado acumulado = jdbc.queryForObject(ACUMULADO, ventana, (r, n) -> new Acumulado(r.getBigDecimal("monto"),
                 r.getLong("clientes")));
         List<ClienteValor> top = jdbc.query(TOP, ventana, (r, n) -> new ClienteValor(r.getLong("id_cliente"),
                 r.getLong("compras"), r.getBigDecimal("monto")));
-        ConsumoEnRango consumo = categorias.consumirVinculadas(desde, hasta);
+        ConsumoEnRango consumo = alcance.clientes() == null ? categorias.consumirVinculadas(desde, hasta)
+                : categorias.consumirPerfiles(alcance.clientes(), desde, hasta);
         List<CategoriaConsumida> ranking = RankingCategorias.calcular(consumo.compradas(), consumo.devueltas());
         return new DatosComercial(datos, acumulado, ranking.stream()
                 .map(c -> new VentaCategoria(c.categoria(), c.compras(), c.monto(), c.sinCategoria())).toList(),

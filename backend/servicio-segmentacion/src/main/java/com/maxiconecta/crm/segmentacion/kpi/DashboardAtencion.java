@@ -49,13 +49,22 @@ public class DashboardAtencion {
     }
 
     public Dashboard consultar(LocalDate fecha) {
-        LocalDate inicio = fecha.minusDays(ventanaDias - 1L);
+        return consultar(new FiltroDashboard(fecha.minusDays(ventanaDias - 1L), fecha, null), null, false);
+    }
+
+    public Dashboard consultar(FiltroDashboard filtro, List<Long> clientes) {
+        return consultar(filtro, clientes, true);
+    }
+
+    private Dashboard consultar(FiltroDashboard filtro, List<Long> clientes, boolean filtrado) {
+        LocalDate fecha = filtro.hasta();
+        LocalDate inicio = filtro.desde();
         LocalDate anteriorFin = inicio.minusDays(1);
         OffsetDateTime hasta = fecha.plusDays(1).atStartOfDay(zona).toOffsetDateTime();
-        OffsetDateTime desde = hasta.minusDays(ventanaDias);
-        Optional<Datos> actual = fuente.consultar(desde, hasta);
-        Optional<Datos> anterior = fuente.consultar(desde.minusDays(ventanaDias), desde);
-
+        OffsetDateTime desde = inicio.atStartOfDay(zona).toOffsetDateTime();
+        Optional<Datos> actual = filtrado ? fuente.consultar(desde, hasta, clientes) : fuente.consultar(desde, hasta);
+        Optional<Datos> anterior = filtrado ? fuente.consultar(desde.minusDays(filtro.dias()), desde, clientes)
+                : fuente.consultar(desde.minusDays(filtro.dias()), desde);
         List<Agente> agentes = agentes(actual.map(Datos::carga).orElse(List.of()));
         Long abiertas = actual.map(d -> agentes.stream().mapToLong(Agente::total).sum()).orElse(null);
         List<Tarjeta> tarjetas = List.of(
@@ -68,7 +77,7 @@ public class DashboardAtencion {
                         abiertas == null ? null : BigDecimal.valueOf(abiertas), null,
                         abiertas == null ? null : BigDecimal.valueOf(agentes.size()),
                         actual.isEmpty() ? Motivo.NO_DISPONIBLE : null));
-        return new Dashboard(fecha, new Periodo(inicio, fecha), new Periodo(anteriorFin.minusDays(ventanaDias - 1L),
+        return new Dashboard(fecha, new Periodo(inicio, fecha), new Periodo(filtro.anterior().desde(),
                 anteriorFin), actual.isPresent(), tarjetas, agentes,
                 actual.map(d -> d.resolucion().porCalificacion()).orElse(0L));
     }

@@ -57,16 +57,26 @@ public class DashboardFidelizacion {
 
     /** El dashboard del periodo que cierra en {@code fecha}. */
     public Dashboard consultar(LocalDate fecha) {
-        LocalDate inicio = fecha.minusDays(ventanaDias - 1L);
+        return consultar(new FiltroDashboard(fecha.minusDays(ventanaDias - 1L), fecha, null), null, false);
+    }
+
+    public Dashboard consultar(FiltroDashboard filtro, List<Long> clientes) {
+        return consultar(filtro, clientes, true);
+    }
+
+    private Dashboard consultar(FiltroDashboard filtro, List<Long> clientes, boolean filtrado) {
+        LocalDate fecha = filtro.hasta();
+        LocalDate inicio = filtro.desde();
         LocalDate anteriorFin = inicio.minusDays(1);
         OffsetDateTime hasta = fecha.plusDays(1).atStartOfDay(zona).toOffsetDateTime();
-        OffsetDateTime desde = hasta.minusDays(ventanaDias);
+        OffsetDateTime desde = inicio.atStartOfDay(zona).toOffsetDateTime();
+        Optional<Datos> actual = filtrado ? fuente.consultar(desde, hasta, clientes) : fuente.consultar(desde, hasta);
+        Optional<Datos> anterior = filtrado ? fuente.consultar(desde.minusDays(filtro.dias()), desde, clientes)
+                : fuente.consultar(desde.minusDays(filtro.dias()), desde);
         YearMonth ultimoMes = YearMonth.from(fecha);
-        YearMonth primerMes = ultimoMes.minusMonths(MESES - 1L);
-        Optional<Datos> actual = fuente.consultar(desde, hasta);
-        Optional<Datos> anterior = fuente.consultar(desde.minusDays(ventanaDias), desde);
-        Optional<Datos> historico = fuente.consultar(primerMes.atDay(1).atStartOfDay(zona).toOffsetDateTime(), hasta);
-
+        YearMonth primerMes = filtrado ? YearMonth.from(inicio) : ultimoMes.minusMonths(MESES - 1L);
+        Optional<Datos> historico = filtrado ? actual
+                : fuente.consultar(primerMes.atDay(1).atStartOfDay(zona).toOffsetDateTime(), hasta);
         Optional<Movimientos> ahora = actual.map(Datos::totales);
         Optional<Movimientos> antes = anterior.map(Datos::totales);
         List<Tarjeta> tarjetas = List.of(
@@ -79,7 +89,7 @@ public class DashboardFidelizacion {
                 tarjeta("CADUCADOS", "Puntos caducados", "PUNTOS", Sentido.BAJA, ahora, antes,
                         m -> BigDecimal.valueOf(m.caducados()), null));
         List<ConteoNivel> niveles = actual.map(d -> niveles(d.niveles())).orElse(List.of());
-        return new Dashboard(fecha, new Periodo(inicio, fecha), new Periodo(anteriorFin.minusDays(ventanaDias - 1L),
+        return new Dashboard(fecha, new Periodo(inicio, fecha), new Periodo(filtro.anterior().desde(),
                 anteriorFin), actual.isPresent(), tarjetas,
                 historico.map(d -> meses(d.meses(), primerMes, ultimoMes)).orElse(List.of()),
                 niveles, niveles.stream().mapToLong(ConteoNivel::clientes).sum(),
