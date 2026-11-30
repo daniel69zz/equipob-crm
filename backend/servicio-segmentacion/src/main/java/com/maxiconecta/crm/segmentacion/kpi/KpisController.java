@@ -25,13 +25,15 @@ import java.time.ZoneId;
 public class KpisController {
 
     private final ConsultaKpis consulta;
+    private final DashboardClientes dashboard;
     private final AuditoriaReportes auditoria;
     private final Clock reloj;
     private final ZoneId zona;
 
-    public KpisController(ConsultaKpis consulta, AuditoriaReportes auditoria, Clock reloj,
+    public KpisController(ConsultaKpis consulta, DashboardClientes dashboard, AuditoriaReportes auditoria, Clock reloj,
                           @Value("${crm.kpis.zona}") ZoneId zona) {
         this.consulta = consulta;
+        this.dashboard = dashboard;
         this.auditoria = auditoria;
         this.reloj = reloj;
         this.zona = zona;
@@ -46,5 +48,19 @@ public class KpisController {
         SerieKpis serie = consulta.consultar(inicio, fin);
         auditoria.registrarKpis(usuario, inicio, fin);
         return serie;
+    }
+
+    /**
+     * SCRUM-668: dashboard de clientes (SCRUM-661) al cierre de {@code fecha}; sin fecha, el último día cerrado.
+     * Exige {@code REPORTES_CONSULTAR}, como toda la ruta de reportes (criterio 4).
+     */
+    @GetMapping("/dashboard-clientes")
+    public DashboardClientes.Dashboard dashboardClientes(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestHeader("X-Usuario") String usuario) {
+        LocalDate dia = fecha != null ? fecha : LocalDate.now(reloj.withZone(zona)).minusDays(1);
+        DashboardClientes.Dashboard resultado = dashboard.consultar(dia);
+        auditoria.registrarDashboardClientes(usuario, dia);
+        return resultado;
     }
 }

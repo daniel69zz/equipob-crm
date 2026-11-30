@@ -9,8 +9,13 @@ import { ClientesSegmentoComponent } from './features/segmentacion/clientes-segm
 import { Permisos } from './core/auth/sesion';
 import { RetencionCohortesComponent } from './features/analisis/retencion-cohortes.component';
 import { ReporteComportamientoComponent } from './features/analisis/reporte-comportamiento.component';
+import { DashboardComercialComponent } from './features/analisis/dashboard-comercial.component';
 import { PanelIndicadoresComponent } from './features/analisis/panel-indicadores.component';
+import { IndicadoresClaveComponent } from './features/analisis/indicadores-clave.component';
+import { DashboardClientesComponent } from './features/analisis/dashboard-clientes.component';
+import { MetasKpiComponent } from './features/analisis/metas-kpi.component';
 import { ReporteComparativoComponent } from './features/analisis/reporte-comparativo.component';
+import { DashboardAtencionComponent } from './features/analisis/dashboard-atencion.component';
 import { ReportesProgramadosComponent } from './features/analisis/reportes-programados.component';
 import { ParametrosGeneralesComponent } from './features/admin/parametros-generales.component';
 import { AccesoDenegadoComponent } from './features/acceso-denegado/acceso-denegado.component';
@@ -146,10 +151,38 @@ export const routes: Routes = [
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
       },
+      // SCRUM-711: KPIs comparados con el periodo anterior, con el permiso de los reportes (SCRUM-639).
+      {
+        path: 'analisis/kpis',
+        component: IndicadoresClaveComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-661: dashboard de clientes, con el permiso de los reportes (criterio 4).
+      {
+        path: 'analisis/dashboard-clientes',
+        component: DashboardClientesComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-695: metas y umbrales de los KPIs (SCRUM-665); el servidor exige además REPORTES_CONSULTAR.
+      {
+        path: 'analisis/metas-kpi',
+        component: MetasKpiComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.KPI_METAS_CONFIGURAR },
+      },
       // SCRUM-62: comparativo entre periodos, con el permiso de los reportes (SCRUM-500).
       {
         path: 'analisis/comparativo',
         component: ReporteComparativoComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-664: dashboard de atención, con el permiso de los reportes.
+      {
+        path: 'analisis/dashboard-atencion',
+        component: DashboardAtencionComponent,
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
       },
@@ -164,6 +197,13 @@ export const routes: Routes = [
       {
         path: 'analisis/comportamiento',
         component: ReporteComportamientoComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-662: dashboard comercial, con el permiso de los reportes.
+      {
+        path: 'analisis/dashboard-comercial',
+        component: DashboardComercialComponent,
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
       },

@@ -26,6 +26,11 @@ public final class Permisos {
      */
     public static final String REPORTES_EXPORTAR = "REPORTES_EXPORTAR";
     public static final String REPORTES_PROGRAMAR = "REPORTES_PROGRAMAR";
+    /**
+     * SCRUM-693: configurar la meta y el umbral de alerta de los KPIs (SCRUM-665). Gerente Comercial y
+     * Administrador de CRM; se exige junto con REPORTES_CONSULTAR.
+     */
+    public static final String KPI_METAS_CONFIGURAR = "KPI_METAS_CONFIGURAR";
     /** SCRUM-520: parámetros generales del CRM (SCRUM-65), solo el Administrador de CRM. */
     public static final String PARAMETROS_CONFIGURAR = "PARAMETROS_CONFIGURAR";
     public static final String PUNTOS_CONSULTAR = "PUNTOS_CONSULTAR";

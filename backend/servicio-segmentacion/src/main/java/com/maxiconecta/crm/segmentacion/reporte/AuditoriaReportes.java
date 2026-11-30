@@ -1,11 +1,17 @@
 package com.maxiconecta.crm.segmentacion.reporte;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.maxiconecta.crm.segmentacion.kpi.MetaKpi;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
 
 /**
  * Registra en la auditoría compartida de solo inserción quién generó el reporte de distribución de
@@ -23,6 +29,11 @@ public class AuditoriaReportes {
     static final String ENTIDAD_ID_PANEL = "PANEL_INDICADORES";
     static final String OPERACION_KPIS = "KPIS_CONSULTADOS";
     static final String ENTIDAD_ID_KPIS = "KPIS";
+    static final String OPERACION_DASHBOARD_CLIENTES = "DASHBOARD_CLIENTES_CONSULTADO";
+    static final String ENTIDAD_ID_DASHBOARD_CLIENTES = "DASHBOARD_CLIENTES";
+    static final String OPERACION_META_CONFIGURADA = "KPI_META_CONFIGURADA";
+    static final String OPERACION_META_ELIMINADA = "KPI_META_ELIMINADA";
+    static final String ENTIDAD_META = "KPI_META";
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -70,5 +81,65 @@ public class AuditoriaReportes {
                 INSERT INTO auditoria.evento(usuario, operacion, entidad, entidad_id, detalle)
                 VALUES (?, ?, ?, ?, ?)
                 """, usuario, OPERACION_KPIS, ENTIDAD, ENTIDAD_ID_KPIS, detalle.toString());
+    }
+
+    /** SCRUM-668: cada consulta del dashboard de clientes (SCRUM-661), con su fecha de cierre. */
+    public void registrarDashboardClientes(String usuario, LocalDate fecha) {
+        ObjectNode detalle = json.createObjectNode();
+        detalle.put("fecha", fecha.toString());
+        jdbc.update("""
+                INSERT INTO auditoria.evento(usuario, operacion, entidad, entidad_id, detalle)
+                VALUES (?, ?, ?, ?, ?)
+                """, usuario, OPERACION_DASHBOARD_CLIENTES, ENTIDAD, ENTIDAD_ID_DASHBOARD_CLIENTES, detalle.toString());
+    }
+
+    /**
+     * SCRUM-692: cada cambio de la meta o el umbral de un KPI (SCRUM-665, criterio 1), con los valores anterior y
+     * nuevo. La fecha es la del evento ({@code ocurrido_en}). Si {@code nueva} no tiene meta, se registra como quitada.
+     */
+    public void registrarMetaKpi(String usuario, MetaKpi anterior, MetaKpi nueva) {
+        ObjectNode detalle = json.createObjectNode();
+        detalle.put("metaAnterior", anterior.meta());
+        detalle.put("umbralAnterior", anterior.umbralAlerta());
+        detalle.put("metaNueva", nueva.meta());
+        detalle.put("umbralNuevo", nueva.umbralAlerta());
+        detalle.put("version", nueva.version());
+        jdbc.update("""
+                INSERT INTO auditoria.evento(usuario, operacion, entidad, entidad_id, detalle)
+                VALUES (?, ?, ?, ?, ?)
+                """, usuario, nueva.configurada() ? OPERACION_META_CONFIGURADA : OPERACION_META_ELIMINADA,
+                ENTIDAD_META, nueva.codigo(), detalle.toString());
+    }
+
+    /** Los últimos cambios de las metas de los KPIs, del más reciente al más antiguo. */
+    public List<CambioMetaKpi> cambiosMetasKpi(int limite) {
+        return jdbc.query("""
+                SELECT ocurrido_en, usuario, operacion, entidad_id, detalle FROM auditoria.evento
+                 WHERE entidad = ? ORDER BY ocurrido_en DESC, id DESC LIMIT ?
+                """, (fila, i) -> {
+            JsonNode detalle = leer(fila.getString("detalle"));
+            return new CambioMetaKpi(fila.getObject("ocurrido_en", OffsetDateTime.class), fila.getString("usuario"),
+                    fila.getString("operacion"), fila.getString("entidad_id"), decimal(detalle, "metaAnterior"),
+                    decimal(detalle, "umbralAnterior"), decimal(detalle, "metaNueva"), decimal(detalle, "umbralNuevo"));
+        }, ENTIDAD_META, limite);
+    }
+
+    private JsonNode leer(String detalle) {
+        try {
+            return detalle == null ? json.createObjectNode() : json.readTree(detalle);
+        } catch (JsonProcessingException e) {
+            return json.createObjectNode();
+        }
+    }
+
+    private static BigDecimal decimal(JsonNode detalle, String campo) {
+        JsonNode valor = detalle.get(campo);
+        return valor == null || valor.isNull() ? null : valor.decimalValue();
+    }
+
+    /** Un cambio de meta tal como quedó en la auditoría. */
+    public record CambioMetaKpi(OffsetDateTime fecha, String usuario, String operacion, String codigo,
+                                BigDecimal metaAnterior, BigDecimal umbralAnterior, BigDecimal metaNueva,
+                                BigDecimal umbralNuevo) {
     }
 }

@@ -487,6 +487,22 @@ class AccesoPorRolTest {
         mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
     }
 
+    // --- Dashboard comercial (SCRUM-662, SCRUM-678) ---
+
+    @Test
+    void elDashboardComercialExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
+        String ruta = "/api/segmentacion/reportes/dashboard-comercial";
+        mvc.perform(get(ruta).header("Authorization",
+                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                .andExpect(pasaElControlDeAcceso());
+        mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
+        mvc.perform(get("/api/comportamiento/reportes/dashboard-comercial").header("Authorization", admin))
+                .andExpect(status().isForbidden());
+    }
+
     @Test
     void lasConsultasInternasDelPanelNoSeExponenNiAlAdministrador() throws Exception {
         String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
@@ -509,6 +525,77 @@ class AccesoPorRolTest {
         mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
     }
 
+    // --- Dashboard de clientes (SCRUM-661, SCRUM-672) ---
+
+    @Test
+    void elDashboardDeClientesExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
+        String ruta = "/api/segmentacion/reportes/dashboard-clientes";
+        mvc.perform(get(ruta).header("Authorization",
+                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                .andExpect(pasaElControlDeAcceso());
+        // Criterio 4: sin el permiso de reportes, 403.
+        mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta).header("Authorization", bearer("luis", "GERENTE_COMERCIAL", PERMISOS_GERENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
+        mvc.perform(get("/api/comportamiento/reportes/clientes-dashboard").header("Authorization", admin))
+                .andExpect(status().isForbidden());
+    }
+
+    // --- Metas y umbrales de los KPIs (SCRUM-665, SCRUM-693) ---
+
+    @Test
+    void lasMetasDeLosKpisSeConsultanConReportesYSeCambianConKpiMetasConfigurar() throws Exception {
+        String ruta = "/api/segmentacion/reportes/kpis/metas";
+        String gerente = bearer("luis", "GERENTE_COMERCIAL",
+                agregar(agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"), "KPI_METAS_CONFIGURAR"));
+        String gerenteSoloConsulta = bearer("marta", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"));
+        String agente = bearer("ana", "AGENTE_ATENCION", agregar(PERMISOS_AGENTE, "KPI_METAS_CONFIGURAR"));
+
+        mvc.perform(get(ruta).header("Authorization", gerenteSoloConsulta)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(put(ruta + "/K1").header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(ruta + "/K1")
+                .header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+
+        mvc.perform(put(ruta + "/K1").header("Authorization", gerenteSoloConsulta)).andExpect(status().isForbidden());
+        // Sin REPORTES_CONSULTAR no basta con KPI_METAS_CONFIGURAR.
+        mvc.perform(put(ruta + "/K1").header("Authorization", agente)).andExpect(status().isForbidden());
+        mvc.perform(get(ruta).header("Authorization", agente)).andExpect(status().isForbidden());
+        mvc.perform(put(ruta + "/K1")).andExpect(status().isUnauthorized());
+        // Otras escrituras bajo los reportes siguen denegadas.
+        mvc.perform(post(ruta).header("Authorization", gerente)).andExpect(status().isForbidden());
+    }
+
+    // --- Alertas de KPIs en rojo (SCRUM-666, SCRUM-703) ---
+
+    @Test
+    void laCampanaDeAlertasEsDeQuienConsultaLosReportesYSoloPermiteMarcarlasComoLeidas() throws Exception {
+        String gerente = bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"));
+        String agente = bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE);
+        String ruta = "/api/segmentacion/reportes/alertas-kpi";
+
+        mvc.perform(get(ruta).header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(post(ruta + "/7/leida").header("Authorization", gerente)).andExpect(pasaElControlDeAcceso());
+        mvc.perform(get(ruta).header("Authorization", agente)).andExpect(status().isForbidden());
+        mvc.perform(post(ruta + "/7/leida").header("Authorization", agente)).andExpect(status().isForbidden());
+        // Crear o borrar alertas a mano sigue denegado.
+        mvc.perform(post(ruta).header("Authorization", gerente)).andExpect(status().isForbidden());
+        mvc.perform(post(ruta + "/7/leida")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void elCorreoDeUnUsuarioLoCambiaSoloElAdministradorYDebeSerValido() throws Exception {
+        String ruta = "/api/admin/usuarios/7/correo";
+        mvc.perform(put(ruta).header("Authorization", bearer("luis", "GERENTE_COMERCIAL", PERMISOS_GERENTE))
+                        .contentType("application/json").content("{\"correo\":\"luis@maxiconecta.bo\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(ruta).header("Authorization", bearerAdministrador())
+                        .contentType("application/json").content("{\"correo\":\"no-es-un-correo\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void losDatosDeLosKpisNoSeExponenNiAlAdministrador() throws Exception {
         String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
@@ -518,6 +605,23 @@ class AccesoPorRolTest {
             mvc.perform(get(ruta).header("Authorization", admin)).andExpect(status().isForbidden());
             mvc.perform(get(ruta).header("Authorization", agente)).andExpect(status().isForbidden());
         }
+    }
+
+    // --- Dashboard de atención (SCRUM-664, SCRUM-690) ---
+
+    @Test
+    void elDashboardDeAtencionExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
+        String ruta = "/api/segmentacion/reportes/dashboard-atencion";
+        mvc.perform(get(ruta).header("Authorization",
+                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                .andExpect(pasaElControlDeAcceso());
+        // El Agente tiene INTERACCIONES_CONSULTAR, pero no el permiso de reportes.
+        mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
+        mvc.perform(get("/api/interacciones/reportes/dashboard-atencion").header("Authorization", admin))
+                .andExpect(status().isForbidden());
     }
 
     // --- Reporte comparativo entre periodos y su exportación (SCRUM-62, SCRUM-500) ---

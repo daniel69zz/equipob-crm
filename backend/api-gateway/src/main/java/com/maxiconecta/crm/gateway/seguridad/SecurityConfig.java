@@ -33,6 +33,7 @@ import static com.maxiconecta.crm.gateway.rol.Permisos.FIDELIZACION_CONFIGURAR;
 import static com.maxiconecta.crm.gateway.rol.Permisos.INDICADORES_CONSULTAR;
 import static com.maxiconecta.crm.gateway.rol.Permisos.INTERACCIONES_CONSULTAR;
 import static com.maxiconecta.crm.gateway.rol.Permisos.INTERACCIONES_REGISTRAR;
+import static com.maxiconecta.crm.gateway.rol.Permisos.KPI_METAS_CONFIGURAR;
 import static com.maxiconecta.crm.gateway.rol.Permisos.PARAMETROS_CONFIGURAR;
 import static com.maxiconecta.crm.gateway.rol.Permisos.PUNTOS_CONSULTAR;
 import static com.maxiconecta.crm.gateway.rol.Permisos.PUNTOS_CONSULTAR_VENTAS;
@@ -128,8 +129,13 @@ public class SecurityConfig {
                         // el Agente no tiene aunque consulte INDICADORES_CONSULTAR; solo lectura.
                         // SCRUM-475: clientes activos del panel (SCRUM-59), consulta interna de servicio-segmentacion.
                         .requestMatchers("/api/comportamiento/reportes/clientes-activos").denyAll()
+                        // SCRUM-674: datos del dashboard comercial (SCRUM-662), consulta interna de servicio-segmentacion.
+                        .requestMatchers("/api/comportamiento/reportes/dashboard-comercial").denyAll()
                         // SCRUM-639: datos del calculo diario de KPIs (SCRUM-634), consulta interna de servicio-segmentacion.
                         .requestMatchers("/api/comportamiento/reportes/kpis").denyAll()
+                        // SCRUM-668: clientes activos y nuevos del dashboard de clientes (SCRUM-661), consulta interna
+                        // de servicio-segmentacion.
+                        .requestMatchers("/api/comportamiento/reportes/clientes-dashboard").denyAll()
                         // SCRUM-482: exportar un reporte a CSV o PDF (SCRUM-60) exige ademas REPORTES_EXPORTAR.
                         .requestMatchers(HttpMethod.GET, "/api/comportamiento/reportes/*/exportar",
                                 "/api/comportamiento/reportes/comparativo/csv")
@@ -156,6 +162,21 @@ public class SecurityConfig {
                             .hasAuthority(SEGMENTOS_CONSULTAR)
                         .requestMatchers("/api/segmentacion/clientes/*/historial-segmentos",
                                 "/api/segmentacion/clientes/*/historial-segmentos/**").denyAll()
+                        // SCRUM-693: cambiar o quitar la meta y el umbral de un KPI (SCRUM-665) exige ademas
+                        // KPI_METAS_CONFIGURAR; consultarlas sigue la regla GET de los reportes. Va antes de esa
+                        // regla, que deniega las escrituras bajo /api/segmentacion/reportes/**.
+                        .requestMatchers(HttpMethod.PUT, "/api/segmentacion/reportes/kpis/metas/*")
+                            .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
+                                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(REPORTES_CONSULTAR),
+                                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(KPI_METAS_CONFIGURAR)))
+                        .requestMatchers(HttpMethod.DELETE, "/api/segmentacion/reportes/kpis/metas/*")
+                            .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
+                                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(REPORTES_CONSULTAR),
+                                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(KPI_METAS_CONFIGURAR)))
+                        // SCRUM-702: marcar como leida una alerta de KPI en rojo (SCRUM-666) es del mismo usuario que
+                        // la ve; va antes de la regla que deniega las escrituras bajo /api/segmentacion/reportes/**.
+                        .requestMatchers(HttpMethod.POST, "/api/segmentacion/reportes/alertas-kpi/*/leida")
+                            .hasAuthority(REPORTES_CONSULTAR)
                         // Reportes de distribucion de clientes (SCRUM-57, SCRUM-462): permiso propio de los
                         // perfiles de analisis comercial, asi que su regla va antes de la generica.
                         .requestMatchers(HttpMethod.GET, "/api/segmentacion/reportes/**")

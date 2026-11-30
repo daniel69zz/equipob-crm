@@ -7,6 +7,15 @@ segmentacion:
     max-segundos: ${SIMULACION_MAX_SEGUNDOS:10}
 
 spring:
+  # SCRUM-701: servidor SMTP de las alertas por correo (por ejemplo, Mailpit en desarrollo).
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PUERTO:1025}
+    username: ${SMTP_USUARIO:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
   application:
     name: servicio-segmentacion
 
@@ -52,6 +61,9 @@ management:
   health:
     pubsub:
       enabled: false
+    # SCRUM-701: un servidor de correo caído no deja al servicio fuera de servicio; el fallo queda en la alerta.
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -84,3 +96,8 @@ crm:
     zona: ${KPI_ZONA:America/La_Paz}
     # Corre a la 01:00 de la zona del negocio y calcula el día anterior.
     cron: ${KPI_CRON:0 0 1 * * *}
+  # SCRUM-701: correo de las alertas de KPIs en rojo a los gerentes (SCRUM-666).
+  alertas:
+    correo:
+      remitente: ${ALERTAS_CORREO_REMITENTE:crm@maxiconecta.bo}
+    url-crm: ${CRM_URL:http://localhost:4200}

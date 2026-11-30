@@ -62,6 +62,12 @@ services:
       start_period: 10s
       retries: 30
 
+  # SCRUM-701: buzón de prueba para los correos de las alertas de KPIs; su bandeja se ve en http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.20
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+
   # El Gateway crea los esquemas de seguridad y auditoría que usan los demás: arranca primero.
   api-gateway:
     <<: *servicio
@@ -109,7 +115,11 @@ services:
     <<: *servicio
     build: {context: ., dockerfile: docker/servicio.Dockerfile, args: {SERVICIO: servicio-segmentacion}}
     image: crm-maxiconecta/servicio-segmentacion
-    environment: {<<: *entorno, PUERTO: "8083", SPRING_PROFILES_ACTIVE: pubsub}
+    # SCRUM-701: SMTP de las alertas de KPIs en rojo; por defecto el Mailpit de abajo. En producción, el servidor real.
+    environment: {<<: *entorno, PUERTO: "8083", SPRING_PROFILES_ACTIVE: pubsub,
+                  SMTP_HOST: "${SMTP_HOST:-mailpit}", SMTP_PUERTO: "${SMTP_PUERTO:-1025}",
+                  SMTP_USUARIO: "${SMTP_USUARIO:-}", SMTP_PASSWORD: "${SMTP_PASSWORD:-}",
+                  ALERTAS_CORREO_REMITENTE: "${ALERTAS_CORREO_REMITENTE:-crm@maxiconecta.bo}"}
     healthcheck: *salud
 
   # Además de los eventos internos, publica el saldo y nivel de puntos (RIO-CRM-06) en Google Cloud real.

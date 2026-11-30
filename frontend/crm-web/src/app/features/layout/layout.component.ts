@@ -7,6 +7,7 @@ import { NombresDeRol, Permisos } from '../../core/auth/sesion';
 import { IconoComponent } from '../../core/ui/icono.component';
 import { NotificacionesPendientes } from '../interacciones/notificaciones-pendientes.service';
 import { AvisosReportesComponent } from '../analisis/avisos-reportes.component';
+import { CampanaAlertasKpiComponent } from '../analisis/campana-alertas-kpi.component';
 
 interface Enlace {
   texto: string;
@@ -41,9 +42,14 @@ const GRUPOS: Grupo[] = [
     enlaces: [
       { texto: 'Reportes programados', ruta: '/analisis/programaciones', icono: 'compras', permiso: Permisos.REPORTES_PROGRAMAR },
       { texto: 'Panel de indicadores', ruta: '/analisis/panel', icono: 'inicio', permiso: Permisos.REPORTES_CONSULTAR },
+      { texto: 'Indicadores clave', ruta: '/analisis/kpis', icono: 'inicio', permiso: Permisos.REPORTES_CONSULTAR },
+      { texto: 'Dashboard de clientes', ruta: '/analisis/dashboard-clientes', icono: 'usuarios', permiso: Permisos.REPORTES_CONSULTAR },
       { texto: 'Retención por cohortes', ruta: '/analisis/cohortes', icono: 'cohortes', permiso: Permisos.INDICADORES_CONSULTAR },
       { texto: 'Comportamiento de compra', ruta: '/analisis/comportamiento', icono: 'compras', permiso: Permisos.REPORTES_CONSULTAR },
+      { texto: 'Dashboard comercial', ruta: '/analisis/dashboard-comercial', icono: 'compras', permiso: Permisos.REPORTES_CONSULTAR },
       { texto: 'Comparativo entre periodos', ruta: '/analisis/comparativo', icono: 'cohortes', permiso: Permisos.REPORTES_CONSULTAR },
+      { texto: 'Dashboard de atención', ruta: '/analisis/dashboard-atencion', icono: 'interacciones', permiso: Permisos.REPORTES_CONSULTAR },
+      { texto: 'Metas de los KPIs', ruta: '/analisis/metas-kpi', icono: 'revision', permiso: Permisos.KPI_METAS_CONFIGURAR },
     ],
   },
   {
@@ -70,7 +76,7 @@ const GRUPOS: Grupo[] = [
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconoComponent, AvisosReportesComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconoComponent, AvisosReportesComponent, CampanaAlertasKpiComponent],
   template: `
     <div class="aplicacion" [class.menu-abierto]="menuAbierto()">
       <aside class="barra">
@@ -128,6 +134,10 @@ const GRUPOS: Grupo[] = [
               <app-icono nombre="notificaciones" />
               @if (pendientes.noLeidas()) { <span class="contador">{{ pendientes.noLeidas() }}</span> }
             </a>
+          }
+          <!-- SCRUM-702: alertas de KPIs en rojo (SCRUM-666), para quien consulta los reportes. -->
+          @if (auth.tienePermiso(permisoReportes)) {
+            <app-campana-alertas-kpi />
           }
         </header>
         <main>
@@ -237,6 +247,7 @@ const GRUPOS: Grupo[] = [
 export class LayoutComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly pendientes = inject(NotificacionesPendientes);
+  readonly permisoReportes = Permisos.REPORTES_CONSULTAR;
   private readonly router = inject(Router);
 
   readonly menuAbierto = signal(false);

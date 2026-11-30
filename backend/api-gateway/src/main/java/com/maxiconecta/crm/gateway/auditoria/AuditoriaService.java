@@ -23,6 +23,7 @@ public class AuditoriaService {
     public static final String USUARIO_CREADO = "USUARIO_CREADO";
     public static final String ROL_ASIGNADO = "ROL_ASIGNADO";
     public static final String USUARIO_DESACTIVADO = "USUARIO_DESACTIVADO";
+    public static final String USUARIO_CORREO_CAMBIADO = "USUARIO_CORREO_CAMBIADO";
     public static final String CLIENTE_CONSULTADO = "CLIENTE_CONSULTADO";
     public static final String CLIENTE_MODIFICADO = "CLIENTE_MODIFICADO";
     public static final String ACCESO_DENEGADO = "ACCESO_DENEGADO";

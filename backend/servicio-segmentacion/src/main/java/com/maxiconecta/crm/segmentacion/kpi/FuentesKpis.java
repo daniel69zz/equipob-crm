@@ -47,6 +47,11 @@ public class FuentesKpis {
         return consultar(interacciones, "/api/interacciones/reportes/kpis", desde, hasta, Interacciones.class);
     }
 
+    /** SCRUM-668: clientes activos al cierre de la ventana y nuevos en ella, para el dashboard de clientes. */
+    public Optional<Clientes> clientes(OffsetDateTime desde, OffsetDateTime hasta) {
+        return consultar(comportamiento, "/api/comportamiento/reportes/clientes-dashboard", desde, hasta, Clientes.class);
+    }
+
     private <T> Optional<T> consultar(RestClient cliente, String ruta, OffsetDateTime desde, OffsetDateTime hasta,
                                       Class<T> tipo) {
         try {
@@ -75,5 +80,9 @@ public class FuentesKpis {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Interacciones(long cerradas, BigDecimal horasResolucion, long satisfechas, long calificaciones) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Clientes(long activos, long nuevos, int umbralDias) {
     }
 }
