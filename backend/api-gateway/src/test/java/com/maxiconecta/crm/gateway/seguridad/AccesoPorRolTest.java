@@ -467,6 +467,22 @@ class AccesoPorRolTest {
         mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
     }
 
+    // --- Dashboard comercial (SCRUM-662, SCRUM-678) ---
+
+    @Test
+    void elDashboardComercialExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
+        String ruta = "/api/segmentacion/reportes/dashboard-comercial";
+        mvc.perform(get(ruta).header("Authorization",
+                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                .andExpect(pasaElControlDeAcceso());
+        mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
+        mvc.perform(get("/api/comportamiento/reportes/dashboard-comercial").header("Authorization", admin))
+                .andExpect(status().isForbidden());
+    }
+
     @Test
     void lasConsultasInternasDelPanelNoSeExponenNiAlAdministrador() throws Exception {
         String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
@@ -541,6 +557,23 @@ class AccesoPorRolTest {
             mvc.perform(get(ruta).header("Authorization", admin)).andExpect(status().isForbidden());
             mvc.perform(get(ruta).header("Authorization", agente)).andExpect(status().isForbidden());
         }
+    }
+
+    // --- Dashboard de atención (SCRUM-664, SCRUM-690) ---
+
+    @Test
+    void elDashboardDeAtencionExigeElPermisoDeReportesYSusDatosSonInternos() throws Exception {
+        String ruta = "/api/segmentacion/reportes/dashboard-atencion";
+        mvc.perform(get(ruta).header("Authorization",
+                        bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"))))
+                .andExpect(pasaElControlDeAcceso());
+        // El Agente tiene INTERACCIONES_CONSULTAR, pero no el permiso de reportes.
+        mvc.perform(get(ruta).header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
+        mvc.perform(get("/api/interacciones/reportes/dashboard-atencion").header("Authorization", admin))
+                .andExpect(status().isForbidden());
     }
 
     // --- Reporte comparativo entre periodos y su exportación (SCRUM-62, SCRUM-500) ---

@@ -9,11 +9,13 @@ import { ClientesSegmentoComponent } from './features/segmentacion/clientes-segm
 import { Permisos } from './core/auth/sesion';
 import { RetencionCohortesComponent } from './features/analisis/retencion-cohortes.component';
 import { ReporteComportamientoComponent } from './features/analisis/reporte-comportamiento.component';
+import { DashboardComercialComponent } from './features/analisis/dashboard-comercial.component';
 import { PanelIndicadoresComponent } from './features/analisis/panel-indicadores.component';
 import { IndicadoresClaveComponent } from './features/analisis/indicadores-clave.component';
 import { DashboardClientesComponent } from './features/analisis/dashboard-clientes.component';
 import { MetasKpiComponent } from './features/analisis/metas-kpi.component';
 import { ReporteComparativoComponent } from './features/analisis/reporte-comparativo.component';
+import { DashboardAtencionComponent } from './features/analisis/dashboard-atencion.component';
 import { ReportesProgramadosComponent } from './features/analisis/reportes-programados.component';
 import { ParametrosGeneralesComponent } from './features/admin/parametros-generales.component';
 import { AccesoDenegadoComponent } from './features/acceso-denegado/acceso-denegado.component';
@@ -176,6 +178,13 @@ export const routes: Routes = [
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
       },
+      // SCRUM-664: dashboard de atención, con el permiso de los reportes.
+      {
+        path: 'analisis/dashboard-atencion',
+        component: DashboardAtencionComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
       // SCRUM-61: reportes programados; el servidor exige además consultar y exportar.
       {
         path: 'analisis/programaciones',
@@ -187,6 +196,13 @@ export const routes: Routes = [
       {
         path: 'analisis/comportamiento',
         component: ReporteComportamientoComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-662: dashboard comercial, con el permiso de los reportes.
+      {
+        path: 'analisis/dashboard-comercial',
+        component: DashboardComercialComponent,
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
       },
