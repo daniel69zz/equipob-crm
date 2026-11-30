@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   CargaAgente,
   DashboardAtencion,
@@ -20,7 +21,7 @@ import {
 @Component({
   selector: 'app-dashboard-atencion',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, RouterLink],
   template: `
     <h1>Dashboard de atención</h1>
     <p class="subtitulo">Satisfacción, tiempo de resolución y carga de cada agente.</p>
@@ -65,6 +66,10 @@ import {
               </span>
             }
             @if (tarjeta.motivo === 'NO_DISPONIBLE') { <span class="detalle">{{ motivo(tarjeta) }}</span> }
+            @if (tarjeta.codigo.startsWith('K')) {
+                <a class="ver-clientes" [routerLink]="['/analisis/kpis', tarjeta.codigo, 'clientes']"
+                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver clientes</a>
+              }
           </article>
         }
       </section>
@@ -106,6 +111,7 @@ import {
     .variacion.empeora { color: var(--color-error); }
     .variacion.igual, .variacion.sin-dato { color: var(--color-texto-suave); }
     .detalle { color: var(--color-texto-suave); font-size: .85rem; }
+    .ver-clientes { font-size: .88rem; font-weight: 600; }
     h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
     .leyenda { display: flex; gap: .4rem 1rem; align-items: center; flex-wrap: wrap; color: var(--color-texto-suave); font-size: .85rem; }
     .muestra { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: -.6rem; }

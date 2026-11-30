@@ -12,6 +12,7 @@ import { ReporteComportamientoComponent } from './features/analisis/reporte-comp
 import { DashboardComercialComponent } from './features/analisis/dashboard-comercial.component';
 import { DashboardFidelizacionComponent } from './features/analisis/dashboard-fidelizacion.component';
 import { PanelIndicadoresComponent } from './features/analisis/panel-indicadores.component';
+import { ClientesKpiComponent } from './features/analisis/clientes-kpi.component';
 import { IndicadoresClaveComponent } from './features/analisis/indicadores-clave.component';
 import { DashboardClientesComponent } from './features/analisis/dashboard-clientes.component';
 import { MetasKpiComponent } from './features/analisis/metas-kpi.component';
@@ -156,6 +157,13 @@ export const routes: Routes = [
       {
         path: 'analisis/kpis',
         component: IndicadoresClaveComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-714: clientes que componen un KPI, con el permiso de los reportes.
+      {
+        path: 'analisis/kpis/:codigo/clientes',
+        component: ClientesKpiComponent,
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
       },
