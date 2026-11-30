@@ -1,8 +1,13 @@
+import { FiltrosDashboardComponent } from './filtros-dashboard.component';
+import { FiltroDashboard } from './filtros-dashboard';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { Permisos } from '../../core/auth/sesion';
 import {
@@ -36,18 +41,13 @@ interface PuntoGrafico {
 @Component({
   selector: 'app-dashboard-clientes',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink],
+  imports: [FiltrosDashboardComponent, FormsModule, DatePipe, DecimalPipe, RouterLink],
   template: `
     <h1>Dashboard de clientes</h1>
     <p class="subtitulo">Si la base de clientes crece o se pierde, frente al periodo anterior.</p>
 
-    <form class="tarjeta filtros" (ngSubmit)="consultar()">
-      <div>
-        <label for="fecha">Al cierre del día</label>
-        <input id="fecha" name="fecha" type="date" [(ngModel)]="fecha" />
-      </div>
-      <button type="submit" [disabled]="cargando()">Actualizar</button>
-    </form>
+    <app-filtros-dashboard tipo="clientes" [cargando]="cargando()"
+      [listo]="!!dashboard() && !error()" (filtrar)="consultar($event)" />
 
     @if (error()) {
       <p class="error" role="status">{{ error() }}</p>
@@ -80,7 +80,7 @@ interface PuntoGrafico {
               @if (tarjeta.motivo) { <span class="detalle">{{ motivo(tarjeta) }}</span> }
               @if (tarjeta.codigo.startsWith('K')) {
                 <a class="ver-clientes" [routerLink]="['/analisis/kpis', tarjeta.codigo, 'clientes']"
-                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver clientes</a>
+                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta, segmento: filtro?.segmento || null }">Ver clientes</a>
               }
             </article>
           }
@@ -92,7 +92,7 @@ interface PuntoGrafico {
           <h2>Clientes en riesgo de abandono alto</h2>
           <!-- SCRUM-734: el detalle del KPI, con filtro de segmento y paginación (SCRUM-714). -->
           <a class="ver-clientes" [routerLink]="['/analisis/kpis', 'K2', 'clientes']"
-             [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver en el detalle del KPI</a>
+             [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta, segmento: filtro?.segmento || null }">Ver en el detalle del KPI</a>
           @if (cargandoRiesgo()) {
             <p>Consultando clientes…</p>
           } @else if (errorRiesgo()) {
@@ -179,9 +179,10 @@ interface PuntoGrafico {
     .punto { fill: var(--color-primario); }
   `,
 })
-export class DashboardClientesComponent implements OnInit {
+export class DashboardClientesComponent  {
   private readonly servicio = inject(DashboardClientesService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly ancho = ANCHO;
   readonly alto = ALTO;
@@ -189,6 +190,9 @@ export class DashboardClientesComponent implements OnInit {
   readonly puedeVerFicha = this.auth.tienePermiso(Permisos.FICHA_INTEGRAL_CONSULTAR);
 
   fecha = '';
+  filtro: FiltroDashboard | null = null;
+  private peticion?: Subscription;
+  private readonly destruir = inject(DestroyRef);
   readonly dashboard = signal<DashboardClientes | null>(null);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
@@ -229,14 +233,13 @@ export class DashboardClientesComponent implements OnInit {
         .join(', '),
   );
 
-  ngOnInit(): void {
-    this.consultar();
-  }
-
-  consultar(): void {
+  consultar(filtro: FiltroDashboard): void {
+    this.peticion?.unsubscribe();
+    this.filtro = filtro;
+    this.dashboard.set(null);
     this.cargando.set(true);
     this.error.set(null);
-    this.servicio.consultar(this.fecha).subscribe({
+    this.peticion = this.servicio.consultar(filtro).pipe(takeUntilDestroyed(this.destruir)).subscribe({
       next: (datos) => {
         this.dashboard.set(datos);
         this.fecha = datos.fecha;
@@ -251,23 +254,8 @@ export class DashboardClientesComponent implements OnInit {
   }
 
   alternarRiesgo(): void {
-    this.riesgoVisible.update((visible) => !visible);
-    if (!this.riesgoVisible()) {
-      return;
-    }
-    this.cargandoRiesgo.set(true);
-    this.errorRiesgo.set(null);
-    this.servicio.clientesEnRiesgo().subscribe({
-      next: ({ clientes, total }) => {
-        this.riesgo.set(clientes);
-        this.totalRiesgo.set(total);
-        this.cargandoRiesgo.set(false);
-      },
-      error: () => {
-        this.cargandoRiesgo.set(false);
-        this.errorRiesgo.set('No se pudo consultar la lista de clientes en riesgo.');
-      },
-    });
+    if (!this.filtro) return;
+    void this.router.navigate(['/analisis/kpis', 'K2', 'clientes'], { queryParams: this.filtro });
   }
 
   formato(valor: number | null, unidad: TarjetaDashboard['unidad']): string {

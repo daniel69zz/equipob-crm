@@ -1,3 +1,8 @@
+import { FiltrosDashboardComponent } from './filtros-dashboard.component';
+import { FiltroDashboard } from './filtros-dashboard';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -26,18 +31,13 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 @Component({
   selector: 'app-dashboard-fidelizacion',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink],
+  imports: [FiltrosDashboardComponent, FormsModule, DatePipe, DecimalPipe, RouterLink],
   template: `
     <h1>Dashboard de fidelización</h1>
     <p class="subtitulo">Si el programa de puntos funciona: redención, puntos por mes y clientes por nivel.</p>
 
-    <form class="tarjeta filtros" (ngSubmit)="consultar()">
-      <div>
-        <label for="fecha">Al cierre del día</label>
-        <input id="fecha" name="fecha" type="date" [(ngModel)]="fecha" />
-      </div>
-      <button type="submit" [disabled]="cargando()">Actualizar</button>
-    </form>
+    <app-filtros-dashboard tipo="fidelizacion" [cargando]="cargando()"
+      [listo]="!!dashboard() && !error()" (filtrar)="consultar($event)" />
 
     @if (error()) {
       <p class="error" role="status">{{ error() }}</p>
@@ -65,7 +65,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
             <!-- SCRUM-734: los clientes que redimieron en el periodo (SCRUM-714). -->
             @if (tarjeta.codigo === 'K5') {
               <a class="ver-clientes" [routerLink]="['/analisis/kpis', 'K5', 'clientes']"
-                 [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver clientes</a>
+                 [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta, segmento: filtro?.segmento || null }">Ver clientes</a>
             }
           </article>
         }
@@ -190,7 +190,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
     .sin-nivel { background: var(--color-borde-fuerte); }
   `,
 })
-export class DashboardFidelizacionComponent implements OnInit {
+export class DashboardFidelizacionComponent  {
   private readonly servicio = inject(DashboardFidelizacionService);
 
   readonly series: { clave: Serie; texto: string }[] = [
@@ -201,6 +201,9 @@ export class DashboardFidelizacionComponent implements OnInit {
   ];
 
   fecha = '';
+  filtro: FiltroDashboard | null = null;
+  private peticion?: Subscription;
+  private readonly destruir = inject(DestroyRef);
   readonly dashboard = signal<DashboardFidelizacion | null>(null);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
@@ -208,14 +211,13 @@ export class DashboardFidelizacionComponent implements OnInit {
   private readonly maximo = computed(() => Math.max(0, ...(this.dashboard()?.meses ?? []).map((m) => total(m))));
   readonly hayMovimientos = computed(() => this.maximo() > 0);
 
-  ngOnInit(): void {
-    this.consultar();
-  }
-
-  consultar(): void {
+  consultar(filtro: FiltroDashboard): void {
+    this.peticion?.unsubscribe();
+    this.filtro = filtro;
+    this.dashboard.set(null);
     this.cargando.set(true);
     this.error.set(null);
-    this.servicio.consultar(this.fecha).subscribe({
+    this.peticion = this.servicio.consultar(filtro).pipe(takeUntilDestroyed(this.destruir)).subscribe({
       next: (datos) => {
         this.dashboard.set(datos);
         this.fecha = datos.fecha;

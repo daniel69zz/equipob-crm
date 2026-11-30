@@ -1,3 +1,8 @@
+import { FiltrosDashboardComponent } from './filtros-dashboard.component';
+import { FiltroDashboard } from './filtros-dashboard';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -20,18 +25,13 @@ import {
 @Component({
   selector: 'app-dashboard-comercial',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink],
+  imports: [FiltrosDashboardComponent, FormsModule, DatePipe, DecimalPipe, RouterLink],
   template: `
     <h1>Dashboard comercial</h1>
     <p class="subtitulo">Qué impulsa los ingresos: ticket, valor por cliente, frecuencia y categorías.</p>
 
-    <form class="tarjeta filtros" (ngSubmit)="consultar()">
-      <div>
-        <label for="fecha">Al cierre del día</label>
-        <input id="fecha" name="fecha" type="date" [(ngModel)]="fecha" />
-      </div>
-      <button type="submit" [disabled]="cargando()">Actualizar</button>
-    </form>
+    <app-filtros-dashboard tipo="comercial" [cargando]="cargando()"
+      [listo]="!!dashboard() && !error()" (filtrar)="consultar($event)" />
 
     @if (error()) {
       <p class="error" role="status">{{ error() }}</p>
@@ -58,7 +58,7 @@ import {
             @if (tarjeta.motivo && tarjeta.motivo !== 'SIN_DATOS') { <span class="detalle">{{ motivo(tarjeta) }}</span> }
             @if (tarjeta.codigo.startsWith('K')) {
                 <a class="ver-clientes" [routerLink]="['/analisis/kpis', tarjeta.codigo, 'clientes']"
-                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver clientes</a>
+                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta, segmento: filtro?.segmento || null }">Ver clientes</a>
               }
           </article>
         }
@@ -125,23 +125,25 @@ import {
     .monto { text-align: right; font-variant-numeric: tabular-nums; }
   `,
 })
-export class DashboardComercialComponent implements OnInit {
+export class DashboardComercialComponent  {
   private readonly servicio = inject(DashboardComercialService);
 
   fecha = '';
+  filtro: FiltroDashboard | null = null;
+  private peticion?: Subscription;
+  private readonly destruir = inject(DestroyRef);
   readonly dashboard = signal<DashboardComercial | null>(null);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
   private readonly maximo = computed(() => Math.max(0, ...(this.dashboard()?.categorias ?? []).map((c) => c.monto)));
 
-  ngOnInit(): void {
-    this.consultar();
-  }
-
-  consultar(): void {
+  consultar(filtro: FiltroDashboard): void {
+    this.peticion?.unsubscribe();
+    this.filtro = filtro;
+    this.dashboard.set(null);
     this.cargando.set(true);
     this.error.set(null);
-    this.servicio.consultar(this.fecha).subscribe({
+    this.peticion = this.servicio.consultar(filtro).pipe(takeUntilDestroyed(this.destruir)).subscribe({
       next: (datos) => {
         this.dashboard.set(datos);
         this.fecha = datos.fecha;

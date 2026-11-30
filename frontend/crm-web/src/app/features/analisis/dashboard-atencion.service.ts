@@ -1,3 +1,4 @@
+import { FiltroDashboard, parametrosDashboard } from './filtros-dashboard';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -38,8 +39,8 @@ export { MOTIVOS };
 export class DashboardAtencionService {
   private readonly http = inject(HttpClient);
 
-  consultar(fecha: string): Observable<DashboardAtencion> {
-    const params = fecha ? new HttpParams().set('fecha', fecha) : new HttpParams();
+  consultar(fecha: string | FiltroDashboard): Observable<DashboardAtencion> {
+    const params = parametrosDashboard(fecha);
     return this.http.get<DashboardAtencion>('/api/segmentacion/reportes/dashboard-atencion', { params });
   }
 }
