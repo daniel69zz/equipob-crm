@@ -1,5 +1,7 @@
 # Documentación
 
+- [Resumen semanal de KPIs por correo (SCRUM-717)](segmentacion/resumen-semanal-kpis.md): correo de los lunes con cada KPI, su semáforo y la variación frente a la semana anterior, suscripción y baja desde el enlace, reintentos sin duplicados; [diagramas](segmentacion/resumen-semanal-kpis-diagramas.md).
+
 - [Resumen de KPIs en el inicio (SCRUM-756)](segmentacion/resumen-kpis-inicio.md): siete tarjetas con semáforo, detalle de clientes y permisos; [diagramas](segmentacion/resumen-kpis-inicio-diagramas.md).
 
 - [Filtros y exportación de los cuatro dashboards (SCRUM-667)](segmentacion/dashboards-filtros-exportacion.md): periodo y segmento, URL compartida, PDF con gráficos y auditoría; [diagramas](segmentacion/dashboards-filtros-exportacion-diagramas.md).
