@@ -85,6 +85,46 @@ public class ClientesKpi {
                 filtrados.size(), pagina, tamanio, filas, nombres.disponibles());
     }
 
+    /** Nombres pedidos a servicio-perfil de a este tamaño, para no armar una URL demasiado larga. */
+    static final int LOTE_NOMBRES = 100;
+
+    /**
+     * SCRUM-738: todos los clientes del numerador con el filtro, sin paginar, para exportarlos a Excel o CSV
+     * (SCRUM-715). Los nombres se piden a servicio-perfil por lotes.
+     */
+    public Detalle todos(CodigoKpi codigo, LocalDate desde, LocalDate hasta, String segmento,
+                         boolean soloClientesDelPeriodo) {
+        OffsetDateTime inicio = desde.atStartOfDay(zona).toOffsetDateTime();
+        OffsetDateTime fin = hasta.plusDays(1).atStartOfDay(zona).toOffsetDateTime();
+        String nombre = jdbc.queryForObject("SELECT nombre FROM segmentacion.kpi_definicion WHERE codigo = :codigo",
+                new MapSqlParameterSource("codigo", codigo.name()), String.class);
+        Optional<List<ClienteKpi>> clientes = soloClientesDelPeriodo ? fuente.clientes(codigo, inicio, fin, true)
+                : fuente.clientes(codigo, inicio, fin);
+        if (clientes.isEmpty()) {
+            return new Detalle(codigo.name(), nombre, VALOR.get(codigo), desde, hasta, segmento, List.of(), false, 0,
+                    0, 0, List.of(), true);
+        }
+        Map<Long, String> segmentoDe = segmentos(clientes.get().stream().map(ClienteKpi::clienteId)
+                .collect(Collectors.toSet()));
+        List<ClienteKpi> filtrados = segmento == null ? clientes.get() : clientes.get().stream()
+                .filter(c -> segmento.equals(segmentoDe.get(c.clienteId()))).toList();
+        List<Fila> filas = new java.util.ArrayList<>(filtrados.size());
+        boolean nombresDisponibles = true;
+        for (int i = 0; i < filtrados.size(); i += LOTE_NOMBRES) {
+            List<ClienteKpi> lote = filtrados.subList(i, Math.min(filtrados.size(), i + LOTE_NOMBRES));
+            NombresClientes nombres = perfiles.buscar(lote.stream().map(ClienteKpi::clienteId).toList());
+            nombresDisponibles &= nombres.disponibles();
+            for (ClienteKpi c : lote) {
+                PerfilesClientes.Nombre n = nombres.de(c.clienteId());
+                String completo = n.nombres() == null ? null
+                        : (n.nombres() + (n.apellidos() == null ? "" : " " + n.apellidos())).strip();
+                filas.add(new Fila(c.clienteId(), completo, segmentoDe.get(c.clienteId()), c.valor()));
+            }
+        }
+        return new Detalle(codigo.name(), nombre, VALOR.get(codigo), desde, hasta, segmento, List.of(), true,
+                filtrados.size(), 0, filtrados.size(), filas, nombresDisponibles);
+    }
+
     private Map<Long, String> segmentos(Set<Long> ids) {
         Map<Long, String> porCliente = new HashMap<>();
         if (ids.isEmpty()) {

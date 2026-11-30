@@ -3,6 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { HttpParams } from '@angular/common/http';
+import { ExportarKpisComponent } from './exportar-kpis.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { Permisos } from '../../core/auth/sesion';
@@ -18,7 +20,7 @@ const TAMANIO = 20;
 @Component({
   selector: 'app-clientes-kpi',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink],
+  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink, ExportarKpisComponent],
   template: `
     <a class="volver" routerLink="/analisis/kpis">← Indicadores clave</a>
     @if (detalle(); as d) {
@@ -47,6 +49,11 @@ const TAMANIO = 20;
         </select>
       </div>
       <button type="submit" [disabled]="cargando()">Aplicar</button>
+      @if (detalle(); as d) {
+        <app-exportar-kpis [url]="'/api/segmentacion/reportes/kpis/' + d.codigo + '/clientes/exportar'"
+                           [parametros]="parametrosExportacion(d)" descripcion="los clientes del KPI"
+                           [deshabilitado]="cargando() || !d.disponible || d.total === 0" />
+      }
     </form>
 
     @if (error()) {
@@ -141,7 +148,13 @@ export class ClientesKpiComponent implements OnInit {
     });
   }
 
-  aplicar(): void {
+  /** SCRUM-739: el detalle completo con el periodo y el segmento que se están viendo. */
+  parametrosExportacion(d: DetalleKpi): HttpParams {
+    let params = new HttpParams().set('desde', d.desde).set('hasta', d.hasta);
+    return d.segmento ? params.set('segmento', d.segmento) : params;
+  }
+
+    aplicar(): void {
     this.navegar({ ...this.filtro, pagina: 0 });
   }
 
