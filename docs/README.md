@@ -1,5 +1,7 @@
 # Documentación
 
+- [Historial de cambios de las metas de los KPIs (SCRUM-718)](segmentacion/historial-metas-kpi.md): quién cambió la meta o el umbral de un KPI y cuándo, con los valores anterior y nuevo, del más reciente al más antiguo; [diagramas](segmentacion/historial-metas-kpi-diagramas.md).
+
 - [Resumen de KPIs en el inicio (SCRUM-756)](segmentacion/resumen-kpis-inicio.md): siete tarjetas con semáforo, detalle de clientes y permisos; [diagramas](segmentacion/resumen-kpis-inicio-diagramas.md).
 
 - [Filtros y exportación de los cuatro dashboards (SCRUM-667)](segmentacion/dashboards-filtros-exportacion.md): periodo y segmento, URL compartida, PDF con gráficos y auditoría; [diagramas](segmentacion/dashboards-filtros-exportacion-diagramas.md).
