@@ -87,6 +87,27 @@ class DashboardAtencionIntegracionTest extends IntegracionInteracciones {
                 .andExpect(jsonPath("$.carga[3].responsable").isEmpty());
     }
 
+    // --- SCRUM-736: clientes que forman el numerador de K6 y K7 (SCRUM-714) ---
+
+    @Test
+    void losClientesDeK6SonLosQueCalificaronCon4O5YLosDeK7LosQueTienenCasosCerrados() throws Exception {
+        calificar("V-1", 5, "2026-11-10T10:00:00-04:00");
+        calificar("V-2", 4, "2026-11-11T10:00:00-04:00");
+        calificar("V-3", 2, "2026-11-12T10:00:00-04:00");   // insatisfecha: no cuenta en K6
+        long consulta = registrar("CONSULTA");
+        cerrar(consulta, "2026-11-15T08:00:00-04:00", "2026-11-15T18:00:00-04:00");
+
+        String ruta = "/api/interacciones/reportes/kpis/{codigo}/clientes";
+        mvc.perform(get(ruta, "K6").param("desde", DESDE).param("hasta", HASTA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].clienteId").value(CLIENTE))
+                .andExpect(jsonPath("$[0].valor").value(2));
+        mvc.perform(get(ruta, "K7").param("desde", DESDE).param("hasta", HASTA))
+                .andExpect(jsonPath("$[0].clienteId").value(CLIENTE))
+                .andExpect(jsonPath("$[0].valor").value(10.0));
+        mvc.perform(get(ruta, "K3").param("desde", DESDE).param("hasta", HASTA)).andExpect(status().isNotFound());
+    }
+
     @Test
     void sinActividadTodoQuedaEnCeroYUnaVentanaInvertidaResponde400() throws Exception {
         mvc.perform(get(RUTA).param("desde", DESDE).param("hasta", HASTA)).andExpect(status().isOk())

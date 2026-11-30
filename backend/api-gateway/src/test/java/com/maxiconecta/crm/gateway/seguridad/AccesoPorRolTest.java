@@ -596,6 +596,23 @@ class AccesoPorRolTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // --- Clientes que componen un KPI (SCRUM-714, SCRUM-736) ---
+
+    @Test
+    void losClientesDeUnKpiSeVenConElPermisoDeReportesYSusFuentesSonInternas() throws Exception {
+        String gerente = bearer("luis", "GERENTE_COMERCIAL", agregar(PERMISOS_GERENTE, "REPORTES_CONSULTAR"));
+        mvc.perform(get("/api/segmentacion/reportes/kpis/K1/clientes").header("Authorization", gerente))
+                .andExpect(pasaElControlDeAcceso());
+        mvc.perform(get("/api/segmentacion/reportes/kpis/K1/clientes")
+                        .header("Authorization", bearer("ana", "AGENTE_ATENCION", PERMISOS_AGENTE)))
+                .andExpect(status().isForbidden());
+        String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
+        for (String ruta : new String[]{"/api/comportamiento/reportes/kpis/K1/clientes",
+                "/api/fidelizacion/reportes/kpis/K5/clientes", "/api/interacciones/reportes/kpis/K6/clientes"}) {
+            mvc.perform(get(ruta).header("Authorization", admin)).andExpect(status().isForbidden());
+        }
+    }
+
     @Test
     void losDatosDeLosKpisNoSeExponenNiAlAdministrador() throws Exception {
         String admin = bearer("admin", "ADMINISTRADOR_CRM", agregar(PERMISOS_ADMINISTRADOR, "REPORTES_CONSULTAR"));
