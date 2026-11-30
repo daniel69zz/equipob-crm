@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Kpi, KpisService, SerieKpis, formatoKpi } from './kpis.service';
 import { VariacionKpiComponent } from './variacion-kpi.component';
 
@@ -13,7 +14,7 @@ import { VariacionKpiComponent } from './variacion-kpi.component';
 @Component({
   selector: 'app-indicadores-clave',
   standalone: true,
-  imports: [DatePipe, FormsModule, VariacionKpiComponent],
+  imports: [DatePipe, FormsModule, RouterLink, VariacionKpiComponent],
   template: `
     <div class="encabezado">
       <div>
@@ -57,6 +58,9 @@ import { VariacionKpiComponent } from './variacion-kpi.component';
               <p class="valor sin-datos">Sin datos</p>
               <p class="anterior">No hay fotografías con valor en el periodo.</p>
             }
+            <!-- SCRUM-734: los clientes detrás del número (SCRUM-714). -->
+            <a class="ver-clientes" [routerLink]="['/analisis/kpis', kpi.codigo, 'clientes']"
+               [queryParams]="{ desde: d.desde, hasta: d.hasta }">Ver clientes</a>
           </li>
         }
       </ul>
@@ -72,6 +76,7 @@ import { VariacionKpiComponent } from './variacion-kpi.component';
     .kpi header { font-weight: 600; font-size: .95rem; }
     .codigo { color: var(--color-texto-suave); margin-right: .25rem; }
     .valor { margin: 0; font-size: 1.6rem; font-weight: 700; }
+    .ver-clientes { margin-top: auto; font-size: .88rem; font-weight: 600; }
     .valor.sin-datos { color: var(--color-texto-suave); font-size: 1.2rem; }
     .anterior { margin: 0; color: var(--color-texto-suave); font-size: .85rem; }
     .error { color: var(--color-error, #b42318); }

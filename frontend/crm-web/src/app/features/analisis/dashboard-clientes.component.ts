@@ -78,6 +78,10 @@ interface PuntoGrafico {
               <span class="valor">{{ formato(tarjeta.valor, tarjeta.unidad) }}</span>
               <span class="variacion" [class]="claseVariacion(tarjeta)">{{ textoVariacion(tarjeta) }}</span>
               @if (tarjeta.motivo) { <span class="detalle">{{ motivo(tarjeta) }}</span> }
+              @if (tarjeta.codigo.startsWith('K')) {
+                <a class="ver-clientes" [routerLink]="['/analisis/kpis', tarjeta.codigo, 'clientes']"
+                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver clientes</a>
+              }
             </article>
           }
         }
@@ -86,6 +90,9 @@ interface PuntoGrafico {
       @if (riesgoVisible()) {
         <section class="tarjeta">
           <h2>Clientes en riesgo de abandono alto</h2>
+          <!-- SCRUM-734: el detalle del KPI, con filtro de segmento y paginación (SCRUM-714). -->
+          <a class="ver-clientes" [routerLink]="['/analisis/kpis', 'K2', 'clientes']"
+             [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver en el detalle del KPI</a>
           @if (cargandoRiesgo()) {
             <p>Consultando clientes…</p>
           } @else if (errorRiesgo()) {
@@ -162,6 +169,7 @@ interface PuntoGrafico {
     .variacion.empeora { color: var(--color-error); }
     .variacion.igual, .variacion.sin-dato { color: var(--color-texto-suave); }
     .detalle { color: var(--color-texto-suave); font-size: .85rem; }
+    .ver-clientes { font-size: .88rem; font-weight: 600; }
     h2 { font-size: 1.05rem; margin: 0 0 .75rem; }
     section.tarjeta { margin-bottom: 1rem; }
     .grafico { width: 100%; max-width: 720px; height: auto; }

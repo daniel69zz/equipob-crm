@@ -132,7 +132,7 @@ public class SecurityConfig {
                         // SCRUM-674: datos del dashboard comercial (SCRUM-662), consulta interna de servicio-segmentacion.
                         .requestMatchers("/api/comportamiento/reportes/dashboard-comercial").denyAll()
                         // SCRUM-639: datos del calculo diario de KPIs (SCRUM-634), consulta interna de servicio-segmentacion.
-                        .requestMatchers("/api/comportamiento/reportes/kpis").denyAll()
+                        .requestMatchers("/api/comportamiento/reportes/kpis", "/api/comportamiento/reportes/kpis/**").denyAll()
                         // SCRUM-668: clientes activos y nuevos del dashboard de clientes (SCRUM-661), consulta interna
                         // de servicio-segmentacion.
                         .requestMatchers("/api/comportamiento/reportes/clientes-dashboard").denyAll()

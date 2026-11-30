@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   DashboardComercial,
   DashboardComercialService,
@@ -19,7 +20,7 @@ import {
 @Component({
   selector: 'app-dashboard-comercial',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe],
+  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink],
   template: `
     <h1>Dashboard comercial</h1>
     <p class="subtitulo">Qué impulsa los ingresos: ticket, valor por cliente, frecuencia y categorías.</p>
@@ -55,6 +56,10 @@ import {
             <span class="valor" [class.sin-datos]="tarjeta.valor === null">{{ formato(tarjeta) }}</span>
             <span class="variacion" [class]="claseVariacion(tarjeta)">{{ textoVariacion(tarjeta) }}</span>
             @if (tarjeta.motivo && tarjeta.motivo !== 'SIN_DATOS') { <span class="detalle">{{ motivo(tarjeta) }}</span> }
+            @if (tarjeta.codigo.startsWith('K')) {
+                <a class="ver-clientes" [routerLink]="['/analisis/kpis', tarjeta.codigo, 'clientes']"
+                   [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver clientes</a>
+              }
           </article>
         }
       </section>
@@ -109,6 +114,7 @@ import {
     .variacion.empeora { color: var(--color-error); }
     .variacion.igual, .variacion.sin-dato { color: var(--color-texto-suave); }
     .detalle { color: var(--color-texto-suave); font-size: .85rem; }
+    .ver-clientes { font-size: .88rem; font-weight: 600; }
     .columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
     h2 { font-size: 1.05rem; margin: 0 0 .75rem; }
     .barra { display: grid; grid-template-columns: 9rem 1fr 7.5rem; gap: .6rem; align-items: center; margin-bottom: .45rem; }

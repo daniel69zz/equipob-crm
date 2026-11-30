@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   ConteoNivel,
   DashboardFidelizacion,
@@ -25,7 +26,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 @Component({
   selector: 'app-dashboard-fidelizacion',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe],
+  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink],
   template: `
     <h1>Dashboard de fidelización</h1>
     <p class="subtitulo">Si el programa de puntos funciona: redención, puntos por mes y clientes por nivel.</p>
@@ -61,6 +62,11 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
               <span class="detalle">Puntos redimidos por cada 100 emitidos</span>
             }
             @if (tarjeta.motivo && tarjeta.motivo !== 'SIN_DATOS') { <span class="detalle">{{ motivo(tarjeta) }}</span> }
+            <!-- SCRUM-734: los clientes que redimieron en el periodo (SCRUM-714). -->
+            @if (tarjeta.codigo === 'K5') {
+              <a class="ver-clientes" [routerLink]="['/analisis/kpis', 'K5', 'clientes']"
+                 [queryParams]="{ desde: datos.periodo.desde, hasta: datos.periodo.hasta }">Ver clientes</a>
+            }
           </article>
         }
       </section>
@@ -154,6 +160,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
     .variacion.empeora { color: var(--color-error); }
     .variacion.igual, .variacion.sin-dato { color: var(--color-texto-suave); }
     .detalle { color: var(--color-texto-suave); font-size: .85rem; }
+    .ver-clientes { font-size: .88rem; font-weight: 600; }
     .ajustes { padding: .75rem 1.25rem; margin: 0 0 1rem; color: var(--color-texto-suave); }
     h2 { font-size: 1.05rem; margin: 0 0 .75rem; }
     .leyenda { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; padding: 0; margin: 0 0 .75rem; font-size: .9rem; }

@@ -73,7 +73,29 @@ class KpisFidelizacionIntegracionTest {
         mvc.perform(get(RUTA).param("desde", HASTA).param("hasta", DESDE)).andExpect(status().isBadRequest());
     }
 
+    // --- SCRUM-736: clientes que forman el numerador de K5 (SCRUM-714) ---
+
+    @Test
+    void losClientesDeK5SonLosQueRedimieronEnLaVentanaDelQueMasAlQueMenos() throws Exception {
+        movimiento("T-1", "REDENCION", 40, "2026-11-05T10:00:00-04:00", 101);
+        movimiento("T-2", "REDENCION", 30, "2026-11-06T10:00:00-04:00", 101);
+        movimiento("T-3", "REDENCION", 90, "2026-11-07T10:00:00-04:00", 102);
+        movimiento("T-4", "ACUMULACION", 500, "2026-11-08T10:00:00-04:00", 103);   // acumular no cuenta
+        movimiento("T-5", "REDENCION", 60, "2026-12-02T10:00:00-04:00", 104);      // fuera de la ventana
+
+        mvc.perform(get(RUTA + "/K5/clientes").param("desde", DESDE).param("hasta", HASTA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].clienteId", org.hamcrest.Matchers.contains(102, 101)))
+                .andExpect(jsonPath("$[1].valor").value(70));
+        mvc.perform(get(RUTA + "/K1/clientes").param("desde", DESDE).param("hasta", HASTA))
+                .andExpect(status().isNotFound());
+    }
+
     private void movimiento(String idTransaccion, String tipo, long puntos, String fecha) {
+        movimiento(idTransaccion, tipo, puntos, fecha, 101);
+    }
+
+    private void movimiento(String idTransaccion, String tipo, long puntos, String fecha, long cliente) {
         Long evento = jdbc.queryForObject("""
                 INSERT INTO fidelizacion.evento_movimiento (contenido, id_transaccion, tipo_movimiento, estado)
                 VALUES ('{}', ?, ?, 'PROCESADO') RETURNING id
@@ -84,8 +106,8 @@ class KpisFidelizacionIntegracionTest {
                        (id_transaccion, tipo_movimiento, cliente_id, id_cliente_origen, valor_consumido, puntos,
                         bolivianos_por_punto, monto_minimo, version_regla, saldo_resultante, fecha_transaccion,
                         id_evento_movimiento)
-                VALUES (?, ?, 101, 'CLI-1', ?, ?, ?, ?, ?, 0, ?, ?)
-                """, idTransaccion, tipo, acumulacion ? puntos * 10 : null, puntos, acumulacion ? 10 : null,
+                VALUES (?, ?, ?, 'CLI-1', ?, ?, ?, ?, ?, 0, ?, ?)
+                """, idTransaccion, tipo, cliente, acumulacion ? puntos * 10 : null, puntos, acumulacion ? 10 : null,
                 acumulacion ? 0 : null, acumulacion ? 1L : null, OffsetDateTime.parse(fecha), evento);
     }
 }
