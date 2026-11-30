@@ -9,6 +9,7 @@ import { ClientesSegmentoComponent } from './features/segmentacion/clientes-segm
 import { Permisos } from './core/auth/sesion';
 import { RetencionCohortesComponent } from './features/analisis/retencion-cohortes.component';
 import { ReporteComportamientoComponent } from './features/analisis/reporte-comportamiento.component';
+import { DashboardComercialComponent } from './features/analisis/dashboard-comercial.component';
 import { PanelIndicadoresComponent } from './features/analisis/panel-indicadores.component';
 import { DashboardClientesComponent } from './features/analisis/dashboard-clientes.component';
 import { MetasKpiComponent } from './features/analisis/metas-kpi.component';
@@ -179,6 +180,13 @@ export const routes: Routes = [
       {
         path: 'analisis/comportamiento',
         component: ReporteComportamientoComponent,
+        canActivate: [permisoGuard],
+        data: { permiso: Permisos.REPORTES_CONSULTAR },
+      },
+      // SCRUM-662: dashboard comercial, con el permiso de los reportes.
+      {
+        path: 'analisis/dashboard-comercial',
+        component: DashboardComercialComponent,
         canActivate: [permisoGuard],
         data: { permiso: Permisos.REPORTES_CONSULTAR },
       },
