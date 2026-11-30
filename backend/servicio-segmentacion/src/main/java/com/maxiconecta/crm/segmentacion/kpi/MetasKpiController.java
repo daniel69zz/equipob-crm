@@ -48,6 +48,16 @@ public class MetasKpiController {
         return auditoria.cambiosMetasKpi(50);
     }
 
+    /**
+     * SCRUM-752: el historial de la meta y el umbral de un KPI (SCRUM-718), del más reciente al más antiguo, para
+     * saber por qué cambió su semáforo.
+     */
+    @GetMapping("/{codigo}/historial")
+    public List<CambioMetaKpi> historialKpi(@PathVariable String codigo,
+                                            @RequestParam(defaultValue = "100") int limite) {
+        return configuracion.historial(codigo, limite);
+    }
+
     @PutMapping("/{codigo}")
     public MetaKpi guardar(@PathVariable String codigo, @RequestBody SolicitudMetaKpi solicitud,
                            @RequestHeader("X-Usuario") String usuario,

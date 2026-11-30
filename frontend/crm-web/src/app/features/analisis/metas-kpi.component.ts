@@ -93,9 +93,33 @@ interface Edicion {
                 @if (kpi.meta != null) {
                   <button type="button" class="secundario" (click)="quitar(kpi)">Quitar meta</button>
                 }
+                <button type="button" class="enlace" (click)="alternarHistorial(kpi)"
+                  [attr.aria-expanded]="abierto() === kpi.codigo" [attr.aria-controls]="'historial-' + kpi.codigo">
+                  {{ abierto() === kpi.codigo ? 'Ocultar historial' : 'Ver historial' }}
+                </button>
               </div>
             </fieldset>
           </form>
+          @if (abierto() === kpi.codigo) {
+            <section class="historial-kpi" [id]="'historial-' + kpi.codigo"
+              [attr.aria-label]="'Historial de la meta de ' + kpi.codigo">
+              <h3>Historial de {{ kpi.codigo }}</h3>
+              @if (cargandoHistorialKpi()) { <p role="status">Cargando historial…</p> }
+              @else if (errorHistorialKpi()) { <p class="error" role="alert">{{ errorHistorialKpi() }}</p> }
+              @else if (!historialKpi().length) { <p class="vacio">Esta meta todavía no tiene cambios registrados.</p> }
+              @else {
+                <ol class="cambios">
+                  @for (cambio of historialKpi(); track $index) {
+                    <li>
+                      <span class="cuando">{{ cambio.fecha | date: 'dd/MM/yyyy HH:mm:ss' }} · {{ cambio.usuario }}</span>
+                      <span>{{ resumen(cambio.metaAnterior, cambio.umbralAnterior, cambio.codigo) }}
+                        → <strong>{{ resumen(cambio.metaNueva, cambio.umbralNuevo, cambio.codigo) }}</strong></span>
+                    </li>
+                  }
+                </ol>
+              }
+            </section>
+          }
         </li>
       }
     </ul>
@@ -143,7 +167,15 @@ interface Edicion {
     .sin-meta { color: var(--color-texto-suave); font-style: italic; }
     .error-campo { color: var(--color-error, #b42318); font-size: .82rem; margin: .3rem 0 0; }
     input[aria-invalid='true'] { border-color: var(--color-error, #b42318); }
-    .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .enlace { background: none; border: 0; padding: .25rem 0; color: var(--color-primario); text-decoration: underline;
+      cursor: pointer; margin-left: auto; }
+    .historial-kpi { border-top: 1px solid var(--color-borde); margin-top: .9rem; padding-top: .6rem; }
+    .historial-kpi h3 { font-size: .9rem; margin: 0 0 .5rem; }
+    .historial-kpi .vacio { padding: .5rem 0; text-align: left; }
+    .cambios { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; max-height: 260px; overflow-y: auto; }
+    .cambios li { display: grid; gap: .1rem; font-size: .82rem; }
+    .cuando { color: var(--color-texto-suave); }
     .tabla { overflow-x: auto; }
     table { min-width: 560px; }
     .vacio { padding: 1.5rem 1rem; text-align: center; color: var(--color-texto-suave); }
@@ -172,6 +204,11 @@ export class MetasKpiComponent {
   readonly errores = signal<Record<string, string>>({});
   readonly semaforos = signal<KpiConSemaforo[]>([]);
   readonly errorSemaforos = signal('');
+  /** SCRUM-753: KPI cuyo historial está abierto, con sus cambios del más reciente al más antiguo. */
+  readonly abierto = signal<string | null>(null);
+  readonly historialKpi = signal<CambioMetaKpi[]>([]);
+  readonly cargandoHistorialKpi = signal(false);
+  readonly errorHistorialKpi = signal('');
   edicion: Record<string, Edicion> = {};
 
   constructor() {
@@ -197,6 +234,16 @@ export class MetasKpiComponent {
     const kpi = this.metas().find(m => m.codigo === codigo);
     const unidad = kpi?.unidad ?? 'PORCENTAJE';
     return `Meta ${formatoValorKpi(meta, unidad)} · alerta ${formatoValorKpi(umbral, unidad)}`;
+  }
+
+  /** SCRUM-753: abre o cierra el historial de cambios de la meta de un KPI (SCRUM-718, criterio 2). */
+  alternarHistorial(kpi: MetaKpi) {
+    if (this.abierto() === kpi.codigo) {
+      this.abierto.set(null);
+      return;
+    }
+    this.abierto.set(kpi.codigo);
+    this.cargarHistorialKpi(kpi.codigo);
   }
 
   limpiar(codigo: string) {
@@ -283,10 +330,25 @@ export class MetasKpiComponent {
   }
 
   private cargarHistorial() {
+    // Si el historial de un KPI está abierto, se actualiza con el cambio que se acaba de guardar.
+    const abierto = this.abierto();
+    if (abierto) this.cargarHistorialKpi(abierto);
     this.errorHistorial.set('');
     this.api.historial().subscribe({
       next: cambios => this.historial.set(cambios),
       error: e => this.errorHistorial.set(this.mensaje(e)),
+    });
+  }
+
+  private cargarHistorialKpi(codigo: string) {
+    this.historialKpi.set([]);
+    this.errorHistorialKpi.set('');
+    this.cargandoHistorialKpi.set(true);
+    this.api.historialKpi(codigo).pipe(finalize(() => this.cargandoHistorialKpi.set(false))).subscribe({
+      next: cambios => {
+        if (this.abierto() === codigo) this.historialKpi.set(cambios);
+      },
+      error: e => this.errorHistorialKpi.set(this.mensaje(e)),
     });
   }
 

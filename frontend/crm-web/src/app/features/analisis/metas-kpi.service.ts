@@ -18,7 +18,7 @@ export interface MetaKpi {
   actualizadoEn: string | null;
 }
 
-/** Un cambio de meta registrado en la auditoría (criterio 1 de SCRUM-665). */
+/** Un cambio de meta registrado en la auditoría (criterio 1 de SCRUM-665 y de SCRUM-718). */
 export interface CambioMetaKpi {
   fecha: string;
   usuario: string;
@@ -28,6 +28,8 @@ export interface CambioMetaKpi {
   umbralAnterior: number | null;
   metaNueva: number | null;
   umbralNuevo: number | null;
+  /** Versión de la meta tras el cambio; nula si se quitó. */
+  version: number | null;
 }
 
 /** Color del KPI en los dashboards según su último valor (SCRUM-694). */
@@ -68,6 +70,11 @@ export class MetasKpiService {
 
   historial() {
     return this.http.get<CambioMetaKpi[]>(`${BASE}/metas/historial`);
+  }
+
+  /** SCRUM-753: los cambios de la meta y el umbral de un KPI, del más reciente al más antiguo (SCRUM-718). */
+  historialKpi(codigo: string) {
+    return this.http.get<CambioMetaKpi[]>(`${BASE}/metas/${codigo}/historial`);
   }
 
   guardar(codigo: string, meta: number, umbralAlerta: number, version: number | null) {
