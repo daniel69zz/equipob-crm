@@ -46,7 +46,7 @@ class DashboardClientesIntegracionTest {
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
     private static final String RUTA = "/api/segmentacion/reportes/dashboard-clientes";
-    private static final String PERMISOS_GERENTE = "CLIENTE_CONSULTAR,SEGMENTOS_CONSULTAR,PUNTOS_CONSULTAR,REPORTES_CONSULTAR";
+    private static final String PERMISOS_GERENTE = "CLIENTE_CONSULTAR,SEGMENTOS_CONSULTAR,PUNTOS_CONSULTAR,REPORTES_CONSULTAR,DASHBOARD_CLIENTES";
     private static final LocalDate DIA = LocalDate.of(2026, 11, 28);
     // Ventana de 30 días que cierra el 28/11 en La Paz (UTC-4) y la anterior.
     private static final OffsetDateTime HASTA = OffsetDateTime.parse("2026-11-29T00:00:00-04:00");
