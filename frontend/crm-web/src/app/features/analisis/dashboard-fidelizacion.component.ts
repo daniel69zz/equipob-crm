@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
+  ConteoNivel,
   DashboardFidelizacion,
   DashboardFidelizacionService,
   MOTIVOS,
@@ -19,6 +20,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
  * SCRUM-682 · Dashboard de fidelización del Gerente de Fidelización (SCRUM-663): la tasa de redención del periodo con
  * los puntos emitidos, redimidos y caducados y su variación (criterio 1), y el gráfico apilado de los puntos de cada
  * mes por tipo (criterio 2). Los ajustes manuales se muestran aparte: no entran en la tasa (criterio 4).
+ * SCRUM-683 · La distribución de los clientes con puntos en BRONCE, PLATA y ORO (criterio 3).
  */
 @Component({
   selector: 'app-dashboard-fidelizacion',
@@ -112,6 +114,31 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
           <p class="nota">Sin datos: no hubo movimientos de puntos en los últimos meses.</p>
         }
       </section>
+
+      <section class="tarjeta niveles">
+        <h2>Clientes por nivel</h2>
+        @if (datos.clientesConPuntos > 0) {
+          <div class="proporcion" role="img" [attr.aria-label]="descripcionNiveles()">
+            @for (nivel of datos.niveles; track nivel.nivel) {
+              @if (nivel.clientes > 0) {
+                <span [class]="claseNivel(nivel)" [style.width.%]="porcentaje(nivel)" [title]="textoNivel(nivel)"></span>
+              }
+            }
+          </div>
+          @for (nivel of datos.niveles; track nivel.nivel) {
+            <div class="barra">
+              <span class="etiqueta"><span class="muestra" [class]="claseNivel(nivel)"></span>{{ nombreNivel(nivel) }}</span>
+              <span class="pista"><span class="relleno" [class]="claseNivel(nivel)" [style.width.%]="porcentaje(nivel)"></span></span>
+              <span class="cifra">{{ nivel.clientes | number: '1.0-0' }} ({{ porcentaje(nivel) | number: '1.0-1' }} %)</span>
+            </div>
+          }
+          <p class="nota">{{ datos.clientesConPuntos | number: '1.0-0' }} clientes con puntos, según su nivel de hoy.</p>
+        } @else if (datos.disponible) {
+          <p class="nota">Sin datos: todavía ningún cliente tiene puntos.</p>
+        } @else {
+          <p class="nota">Los niveles no están disponibles en este momento.</p>
+        }
+      </section>
     }
   `,
   styles: `
@@ -144,6 +171,16 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     th, td { text-align: right; padding: .35rem .5rem; border-bottom: 1px solid var(--color-borde); }
     th:first-child, td:first-child { text-align: left; }
+    .niveles { margin-top: 1rem; }
+    .proporcion { display: flex; height: 1.1rem; border-radius: 999px; overflow: hidden; gap: 2px; margin-bottom: 1rem; }
+    .barra { display: grid; grid-template-columns: 8rem 1fr 8rem; gap: .6rem; align-items: center; margin-bottom: .45rem; }
+    .pista { height: .8rem; background: #eef1f7; border-radius: 999px; overflow: hidden; }
+    .relleno { display: block; height: 100%; border-radius: 999px; }
+    .cifra { text-align: right; font-variant-numeric: tabular-nums; }
+    .bronce { background: #a0612b; }
+    .plata { background: #8a94a6; }
+    .oro { background: #c99a06; }
+    .sin-nivel { background: var(--color-borde-fuerte); }
   `,
 })
 export class DashboardFidelizacionComponent implements OnInit {
@@ -208,6 +245,27 @@ export class DashboardFidelizacionComponent implements OnInit {
 
   descripcionGrafico(): string {
     return 'Puntos por mes. ' + (this.dashboard()?.meses ?? []).map((m) => this.tituloMes(m)).join('. ');
+  }
+
+  porcentaje(nivel: ConteoNivel): number {
+    const total = this.dashboard()?.clientesConPuntos ?? 0;
+    return total > 0 ? (nivel.clientes / total) * 100 : 0;
+  }
+
+  claseNivel(nivel: ConteoNivel): string {
+    return nivel.nivel ? nivel.nivel.toLowerCase() : 'sin-nivel';
+  }
+
+  nombreNivel(nivel: ConteoNivel): string {
+    return nivel.nivel ? nivel.nivel.charAt(0) + nivel.nivel.slice(1).toLowerCase() : 'Sin nivel todavía';
+  }
+
+  textoNivel(nivel: ConteoNivel): string {
+    return `${this.nombreNivel(nivel)}: ${nivel.clientes} clientes`;
+  }
+
+  descripcionNiveles(): string {
+    return 'Clientes por nivel. ' + (this.dashboard()?.niveles ?? []).map((n) => this.textoNivel(n)).join(', ');
   }
 
   claseVariacion(tarjeta: TarjetaFidelizacion): string {
