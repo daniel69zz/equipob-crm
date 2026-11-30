@@ -68,6 +68,7 @@ Las reglas se evalúan en este orden; la primera que coincide decide.
 | `/api/comportamiento/clientes/*/preferencias` | GET | Rol `ADMINISTRADOR_CRM` o `AGENTE_ATENCION`, y `FICHA_INTEGRAL_CONSULTAR` |
 | `/api/comportamiento/comparacion-periodos` | GET | `INDICADORES_CONSULTAR` **y** `SEGMENTOS_CONSULTAR` (regla anterior a la genérica) |
 | `/api/comportamiento/reportes/clientes-activos` | Todos | Denegado: consulta interna de los clientes activos del panel (SCRUM-475), no para usuarios |
+| `/api/comportamiento/reportes/dashboard-comercial` | Todos | Denegado: consulta interna con los datos de compras del dashboard comercial (SCRUM-662, SCRUM-674), no para usuarios |
 | `/api/comportamiento/reportes/kpis` | Todos | Denegado: consulta interna con los datos de los KPIs de compras (SCRUM-636, SCRUM-639), no para usuarios |
 | `/api/comportamiento/reportes/clientes-dashboard` | Todos | Denegado: consulta interna con los clientes activos y nuevos del dashboard de clientes (SCRUM-661, SCRUM-668), no para usuarios |
 | `/api/comportamiento/reportes/*/exportar` y `/api/comportamiento/reportes/comparativo/csv` | GET | `REPORTES_CONSULTAR` **y** `REPORTES_EXPORTAR`: exportación de los reportes a CSV y PDF (SCRUM-60, SCRUM-482; regla anterior a la de los reportes). servicio-comportamiento lo vuelve a comprobar |
