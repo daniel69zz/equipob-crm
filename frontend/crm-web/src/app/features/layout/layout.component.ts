@@ -41,6 +41,7 @@ const GRUPOS: Grupo[] = [
     enlaces: [
       { texto: 'Reportes programados', ruta: '/analisis/programaciones', icono: 'compras', permiso: Permisos.REPORTES_PROGRAMAR },
       { texto: 'Panel de indicadores', ruta: '/analisis/panel', icono: 'inicio', permiso: Permisos.REPORTES_CONSULTAR },
+      { texto: 'Indicadores clave', ruta: '/analisis/kpis', icono: 'inicio', permiso: Permisos.REPORTES_CONSULTAR },
       { texto: 'Dashboard de clientes', ruta: '/analisis/dashboard-clientes', icono: 'usuarios', permiso: Permisos.REPORTES_CONSULTAR },
       { texto: 'Retención por cohortes', ruta: '/analisis/cohortes', icono: 'cohortes', permiso: Permisos.INDICADORES_CONSULTAR },
       { texto: 'Comportamiento de compra', ruta: '/analisis/comportamiento', icono: 'compras', permiso: Permisos.REPORTES_CONSULTAR },

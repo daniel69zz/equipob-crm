@@ -145,6 +145,31 @@ class KpisIntegracionTest {
                 Integer.class);
     }
 
+    // --- SCRUM-711: comparación con el periodo anterior de igual duración ---
+
+    @Test
+    void laApiComparaCadaKpiConElPeriodoAnteriorYSinFotografiasIndicaSinDatosParaComparar() throws Exception {
+        proceso.calcularDia(LocalDate.of(2026, 11, 20));   // periodo anterior: retención 62 %
+        fuentesConDatos("70", "100");
+        proceso.calcularDia(LocalDate.of(2026, 11, 27));   // periodo actual: retención 70 %
+
+        mvc.perform(conIdentidad(get(RUTA).param("desde", "2026-11-24").param("hasta", "2026-11-27"), PERMISOS_GERENTE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kpis[0].comparacion.anteriorDesde").value("2026-11-20"))
+                .andExpect(jsonPath("$.kpis[0].comparacion.anteriorHasta").value("2026-11-23"))
+                .andExpect(jsonPath("$.kpis[0].comparacion.actual.valor").value(70.00))
+                .andExpect(jsonPath("$.kpis[0].comparacion.anterior.valor").value(62.00))
+                .andExpect(jsonPath("$.kpis[0].comparacion.variacion").value(8.00))
+                .andExpect(jsonPath("$.kpis[0].comparacion.variacionPorcentual").value(12.90))
+                .andExpect(jsonPath("$.kpis[0].comparacion.tendencia").value("MEJORA"))
+                .andExpect(jsonPath("$.kpis[0].serie", hasSize(1)));
+
+        mvc.perform(conIdentidad(get(RUTA).param("desde", "2026-11-27").param("hasta", "2026-11-27"), PERMISOS_GERENTE))
+                .andExpect(jsonPath("$.kpis[0].comparacion.comparable").value(false))
+                .andExpect(jsonPath("$.kpis[0].comparacion.motivo").value("Sin datos para comparar"))
+                .andExpect(jsonPath("$.kpis[0].comparacion.variacion", nullValue()));
+    }
+
     @Test
     void unRangoSinFotografiasDevuelveLosSieteKpisConLaSerieVacia() throws Exception {
         mvc.perform(conIdentidad(get(RUTA).param("desde", "2026-01-01").param("hasta", "2026-01-31"), PERMISOS_GERENTE))
