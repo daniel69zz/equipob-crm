@@ -26,7 +26,8 @@ function datos(tipo: string, url: URL) {
 
 async function preparar(page: Page, exportar = true) {
   const sesion = { token: 'prueba', tipo: 'Bearer', usuario: 'analista', nombreCompleto: 'Analista', rol: 'GERENTE_COMERCIAL',
-    expiraEn: '2099-01-01T00:00:00Z', permisos: ['REPORTES_CONSULTAR', ...(exportar ? ['REPORTES_EXPORTAR'] : [])] };
+    expiraEn: '2099-01-01T00:00:00Z', permisos: ['REPORTES_CONSULTAR', 'DASHBOARD_CLIENTES', 'DASHBOARD_COMERCIAL',
+      'DASHBOARD_FIDELIZACION', 'DASHBOARD_ATENCION', ...(exportar ? ['REPORTES_EXPORTAR'] : [])] };
   await page.addInitScript(s => sessionStorage.setItem('crm.sesion', JSON.stringify(s)), sesion);
   const consultas: URL[] = [], exportaciones: URL[] = [];
   await page.route('**/api/**', async route => {
