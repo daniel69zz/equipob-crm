@@ -16,6 +16,10 @@ spring:
     properties:
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 5000
+      # Un SMTP externo (Brevo, Gmail…) exige autenticación y STARTTLS en el puerto 587; Mailpit no.
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.starttls.required: ${SMTP_STARTTLS:false}
   application:
     name: servicio-segmentacion
 
