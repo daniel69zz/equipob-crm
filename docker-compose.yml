@@ -116,11 +116,15 @@ services:
     <<: *servicio
     build: {context: ., dockerfile: docker/servicio.Dockerfile, args: {SERVICIO: servicio-segmentacion}}
     image: crm-maxiconecta/servicio-segmentacion
-    # SCRUM-701: SMTP de las alertas de KPIs en rojo; por defecto el Mailpit de abajo. En producción, el servidor real.
+    # SCRUM-701 y SCRUM-717: SMTP de las alertas de KPIs y del resumen semanal; por defecto el Mailpit de abajo.
+    # En producción, un SMTP externo con autenticación y STARTTLS (docs/despliegue/docker.md). CRM_URL es la web
+    # pública: la usan el enlace del correo de alerta y el de baja del resumen.
     environment: {<<: *entorno, PUERTO: "8083", SPRING_PROFILES_ACTIVE: pubsub,
                   SMTP_HOST: "${SMTP_HOST:-mailpit}", SMTP_PUERTO: "${SMTP_PUERTO:-1025}",
                   SMTP_USUARIO: "${SMTP_USUARIO:-}", SMTP_PASSWORD: "${SMTP_PASSWORD:-}",
-                  ALERTAS_CORREO_REMITENTE: "${ALERTAS_CORREO_REMITENTE:-crm@maxiconecta.bo}"}
+                  SMTP_AUTH: "${SMTP_AUTH:-false}", SMTP_STARTTLS: "${SMTP_STARTTLS:-false}",
+                  ALERTAS_CORREO_REMITENTE: "${ALERTAS_CORREO_REMITENTE:-crm@maxiconecta.bo}",
+                  CRM_URL: "${CRM_URL:-http://localhost:4200}"}
     healthcheck: *salud
 
   # Además de los eventos internos, publica el saldo y nivel de puntos (RIO-CRM-06) en Google Cloud real.

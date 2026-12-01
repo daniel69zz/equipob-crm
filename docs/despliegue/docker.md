@@ -67,6 +67,26 @@ Los registros DNS de ambos dominios deben apuntar al VPS antes de ejecutar certb
 correspondiente en la configuración de nginx. Si el 8025 de la bandeja de mailpit está ocupado, cambiar
 `MAILPIT_PUERTO`; nginx no lo publica y los servicios envían el correo por la red interna de Docker.
 
+### Correo real (alertas de KPIs y resumen semanal)
+
+Mailpit guarda los correos sin entregarlos. Para que lleguen a los gerentes, definir en `.env` un SMTP externo.
+Con Brevo (plan gratis de 300 correos al día): crear la cuenta, verificar el remitente en *Senders* y copiar el
+usuario y la clave de *SMTP & API › SMTP*.
+
+```
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PUERTO=587
+SMTP_USUARIO=<usuario SMTP de Brevo>
+SMTP_PASSWORD=<clave SMTP de Brevo>
+SMTP_AUTH=true
+SMTP_STARTTLS=true
+ALERTAS_CORREO_REMITENTE=<remitente verificado en Brevo>
+CRM_URL=https://crm.tudominio.com
+```
+
+`CRM_URL` es la web pública: la usan el enlace del correo de alerta y el de baja del resumen semanal (el nginx
+del VPS envía `/api` al Gateway). Después, `docker compose up -d servicio-segmentacion` aplica el cambio.
+
 La clave JSON de la cuenta de servicio se monta como secreto desde `GCP_CREDENCIALES_ARCHIVO`, una ruta
 fuera del repositorio, y nunca se copia a la imagen. En Linux, el usuario `crm` del contenedor debe poder
 leerla (por ejemplo, `chmod 644`).
