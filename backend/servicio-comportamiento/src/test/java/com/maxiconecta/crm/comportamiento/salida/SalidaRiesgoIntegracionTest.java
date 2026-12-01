@@ -47,6 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** SCRUM-659: transacciones, cambios de nivel, reintentos y concurrencia con PostgreSQL real. */
 @SpringBootTest(properties = {"comportamiento.salida-riesgo.enabled=true",
+        "comportamiento.salida-riesgo.permitir-publicador-interno=true",
         "comportamiento.salida-riesgo.intervalo-ms=3600000", "spring.rabbitmq.listener.simple.auto-startup=false"})
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
@@ -315,7 +316,7 @@ class SalidaRiesgoIntegracionTest {
         entrarEnAlto();
         var lento = new PublicadorRiesgoPubSub(jdbc, pubsub,
                 new org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(DestinoRiesgoExterno.class),
-                json, contexto, gestor, "ucb-sis323-sub-b", 1, 1, 5);
+                json, contexto, gestor, "ucb-sis323-sub-b", 1, 1, 5, true);
         when(pubsub.publish(anyString(), any(PubsubMessage.class))).thenReturn(new CompletableFuture<>());
         lento.publicarPendientes();
         assertThat(estado()).isEqualTo("ERROR");
@@ -355,7 +356,7 @@ class SalidaRiesgoIntegracionTest {
         var fabrica = new org.springframework.beans.factory.support.StaticListableBeanFactory();
         fabrica.addBean("destino", new DestinoRiesgoExterno(externo));
         var salida = new PublicadorRiesgoPubSub(jdbc, pubsub, fabrica.getBeanProvider(DestinoRiesgoExterno.class),
-                json, contexto, gestor, "ucb-sis323-sub-b", 1, 1, 5);
+                json, contexto, gestor, "ucb-sis323-sub-b", 1, 1, 5, false);
         salida.publicarPendientes();
         verifyNoInteractions(pubsub);
         verify(externo).publish(eq("ucb-sis323-sub-b"), any(PubsubMessage.class));

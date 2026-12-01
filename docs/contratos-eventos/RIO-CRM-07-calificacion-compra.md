@@ -15,6 +15,13 @@ de seguimiento (SCRUM-643).
 | **Suscripción / cola del CRM** | `crm.interacciones.calificaciones` (durable) |
 | **Respaldo** | `crm.interacciones.calificaciones.respaldo` |
 
+La tabla anterior describe los valores locales y RabbitMQ. En Docker, el perfil `pubsub-curso` recibe por Google
+Cloud real: tópico `CALIFICACIONES_PUBSUB_TOPICO` (`ucb-sis323-sub-b`), ruta `CALIFICACIONES_PUBSUB_RUTA`
+(`cliente.calificacion.registrada`, según SCRUM-643), suscripción propia `CALIFICACIONES_PUBSUB_SUSCRIPCION`
+y tópico de respaldo `CALIFICACIONES_PUBSUB_RESPALDO`. Ventas debe publicar con esa misma ruta; la etiqueta
+de transporte no cambia el JSON. El consumidor nunca usa la suscripción del docente. Ver
+[validación del Sprint 4](../mensajeria/validacion-sprint4-pubsub-real.md).
+
 ## Campos
 
 | Campo | Tipo | Obligatorio | Descripción |

@@ -20,11 +20,17 @@ Internet → nginx del VPS ─┬─ crm.tudominio.com      → crm-web (127.0.0
 
 ## Mensajería
 
-- **Entre microservicios** (`ventas.eventos`, `crm.comportamiento.eventos` y sus `.respaldo`): Pub/Sub en
+- **Entre microservicios** (`ventas.eventos`, `crm.comportamiento.eventos` y sus `.respaldo`, salvo RIO-CRM-07): Pub/Sub en
   el contenedor `pubsub-interno`. La cuenta de servicio del curso solo puede publicar en el tópico del grupo
   y no puede crear tópicos ni suscripciones; además, ese tópico es el canal que revisa el docente y no debe
   mezclarse con el tráfico interno. Con su consentimiento, estos tópicos pueden pasar al proyecto de Google
   Cloud del curso cambiando `PUBSUB_PROYECTO`, quitando `PUBSUB_EMULADOR` y montando credenciales.
+- **Calificaciones del Sprint 4 (RIO-CRM-07)**: `servicio-interacciones` activa `pubsub,pubsub-curso`, usa
+  Google Cloud real y monta las mismas credenciales externas. No hereda el emulador interno ni crea recursos.
+  Requiere `CALIFICACIONES_PUBSUB_SUSCRIPCION` (propia del CRM) y `CALIFICACIONES_PUBSUB_RESPALDO`
+  (tópico real distinto al de entrada). Su ruta predeterminada es `cliente.calificacion.registrada`, como en
+  SCRUM-643. El docente debe conceder consumo de esa suscripción y publicación en el respaldo; un permiso de
+  publicación en el tópico del grupo no permite recibir mensajes. Ver la [validación de las cuatro HU](../mensajeria/validacion-sprint4-pubsub-real.md).
 - **Hacia afuera**: `servicio-fidelizacion` publica el saldo y nivel de puntos (RIO-CRM-06) en Google Cloud
   Pub/Sub real (`FIDELIZACION_SALIDA_PROYECTO`, tópico `ucb-sis323-sub-b`), con un publicador propio que
   ignora el emulador ([publicación del saldo](../fidelizacion/publicacion-saldo-puntos.md)).
@@ -33,6 +39,7 @@ Internet → nginx del VPS ─┬─ crm.tudominio.com      → crm-web (127.0.0
   (por defecto, el de Fidelización) y la clave `gcp-pubsub` montada. Para pausar solo estos envíos,
   definir `RIESGO_SALIDA_ENABLED=false`; conserva la bandeja para reintentar al reactivarlo.
   Ver [configuración y pruebas de riesgo](../compra/publicacion-riesgo-abandono.md).
+  Si falta el destino externo, el publicador no arranca: no se cambia silenciosamente al canal interno.
 
 ## Puesta en marcha
 

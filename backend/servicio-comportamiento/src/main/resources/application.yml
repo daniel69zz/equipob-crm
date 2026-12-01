@@ -70,6 +70,8 @@ comportamiento:
     intervalo-ms: ${RIESGO_SALIDA_INTERVALO_MS:5000}
     # SCRUM-712: intentos de publicación antes de pasar el aviso a mensajes muertos.
     max-intentos: ${RIESGO_SALIDA_MAX_INTENTOS:5}
+    # Solo para pruebas: en el curso se exige el publicador externo con proyecto y credenciales propios.
+    permitir-publicador-interno: ${RIESGO_SALIDA_PERMITIR_INTERNO:false}
   # SCRUM-713: panel de monitoreo de la integración.
   monitoreo:
     zona: ${MONITOREO_ZONA:America/La_Paz}

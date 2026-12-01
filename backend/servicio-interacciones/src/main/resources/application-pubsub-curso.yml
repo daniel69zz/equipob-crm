@@ -1,0 +1,20 @@
+# RIO-CRM-07 del Sprint 4: conectar al proyecto real, sin heredar el emulador interno.
+# Activar junto con pubsub. El docente/administrador debe aprovisionar los recursos y permisos.
+spring:
+  cloud:
+    gcp:
+      project-id: ${PUBSUB_PROYECTO}
+      pubsub:
+        emulator-host: ""
+
+crm:
+  mensajeria:
+    pubsub:
+      crear-recursos: false
+      calificaciones:
+        exigir-real: true
+        topico: ${CALIFICACIONES_PUBSUB_TOPICO:ucb-sis323-sub-b}
+        suscripcion: ${CALIFICACIONES_PUBSUB_SUSCRIPCION}
+        ruta: ${CALIFICACIONES_PUBSUB_RUTA:cliente.calificacion.registrada}
+        respaldo: ${CALIFICACIONES_PUBSUB_RESPALDO}
+        suscripcion-docente: ${PUBSUB_SUSCRIPCION_DOCENTE:ucb-sis323-sub-b-sub}
