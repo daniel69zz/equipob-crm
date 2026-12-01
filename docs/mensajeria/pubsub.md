@@ -17,6 +17,11 @@ fija `crm.mensajeria.broker=pubsub`, no inicia los receptores de RabbitMQ y camb
 de RabbitMQ por el de Pub/Sub. Sin ese perfil la integración con Google Cloud queda apagada y no pide
 credenciales.
 
+En Docker, Interacciones activa también `pubsub-curso` para las calificaciones del Sprint 4. Ese perfil exige
+Google Cloud real, una suscripción propia ya existente y un tópico de respaldo real; ignora `PUBSUB_EMULADOR`
+y usa la ruta `cliente.calificacion.registrada` de SCRUM-643. La tabla de equivalencias de abajo conserva los
+valores del perfil local `pubsub`. Ver [configuración y validación de las cuatro HU](validacion-sprint4-pubsub-real.md).
+
 | Variable | Por defecto | Uso |
 |---|---|---|
 | `PUBSUB_PROYECTO` | `crm-maxiconecta` | Proyecto de Google Cloud |

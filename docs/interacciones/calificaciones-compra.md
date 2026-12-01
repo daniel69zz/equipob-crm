@@ -15,9 +15,16 @@ Subtareas: contrato (SCRUM-644), base de datos (SCRUM-645), suscriptor (SCRUM-64
 `crm.interacciones.calificaciones`. Cada evento trae la compra, el cliente, el puntaje de 1 a 5, un comentario
 opcional y la fecha.
 
-servicio-interacciones recibe el evento por **Google Cloud Pub/Sub** con el perfil `pubsub` (el de Docker Compose)
+servicio-interacciones recibe el evento por **Google Cloud Pub/Sub** con el perfil `pubsub`
 o por **RabbitMQ** sin él, con las mismas piezas de mensajería que los demás servicios
 ([docs/mensajeria/pubsub.md](../mensajeria/pubsub.md)).
+
+Docker Compose activa además `pubsub-curso`: recibe desde el proyecto real, tópico `ucb-sis323-sub-b` por defecto,
+ruta `cliente.calificacion.registrada` de SCRUM-643 y la suscripción propia indicada en
+`CALIFICACIONES_PUBSUB_SUSCRIPCION`. El respaldo se publica en `CALIFICACIONES_PUBSUB_RESPALDO`.
+No se crea ni consume la suscripción del docente. El perfil `pubsub` solo, usado por las pruebas locales,
+conserva `ventas.eventos` y `compra.calificada`; los destinos del curso son configurables para acordarlos con
+Ventas. Ver [configuración y validación real](../mensajeria/validacion-sprint4-pubsub-real.md).
 
 ## Qué hace el CRM (criterios de aceptación)
 

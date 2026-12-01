@@ -48,12 +48,17 @@ public class PublicadorRiesgoPubSub {
                                  @Value("${comportamiento.salida-riesgo.topico:ucb-sis323-sub-b}") String topico,
                                  @Value("${comportamiento.salida-riesgo.lote:20}") int lote,
                                  @Value("${comportamiento.salida-riesgo.espera-segundos:10}") long esperaSegundos,
-                                 @Value("${comportamiento.salida-riesgo.max-intentos:5}") int maxIntentos) {
+                                 @Value("${comportamiento.salida-riesgo.max-intentos:5}") int maxIntentos,
+                                 @Value("${comportamiento.salida-riesgo.permitir-publicador-interno:false}") boolean permitirInterno) {
         if (topico.isBlank() || lote < 1 || esperaSegundos < 1 || maxIntentos < 1) {
             throw new IllegalArgumentException("Configuracion de salida de riesgo Pub/Sub invalida");
         }
         this.jdbc = jdbc;
         DestinoRiesgoExterno destino = externo.getIfAvailable();
+        if (destino == null && !permitirInterno) {
+            throw new IllegalArgumentException("Defina RIESGO_SALIDA_PROYECTO y credenciales para publicar en Google Cloud real; "
+                    + "el publicador interno solo se permite explicitamente en pruebas");
+        }
         this.pubsub = destino == null ? pubsub : destino.publicador();
         this.json = json;
         this.contexto = contexto;

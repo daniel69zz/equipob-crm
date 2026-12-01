@@ -43,7 +43,8 @@ incompleta deja la salida en ERROR, nunca se disfraza de un cliente sin contexto
 Cuando logra resolverlo, guarda ese contexto y lo conserva en los reintentos.
 
 Cada fallo incrementa `intentos`, guarda `ultimo_error` y programa `proximo_intento`
-con espera exponencial de 5 segundos a una hora, sin límite de reintentos. La
+con espera exponencial de 5, 10, 20 y 40 segundos. Tras 5 intentos pasa a `MUERTO`
+con el motivo (SCRUM-712), hasta que el administrador lo reprocesa. La
 confirmación del broker guarda `id_mensaje`, `publicado_en` y estado PUBLICADO.
 Una salida anterior sin publicar impide adelantar avisos del mismo cliente; las
 de otros clientes pueden continuar.
@@ -57,7 +58,7 @@ cliente siga en ALTO: este contrato no emite recuperaciones.
 
 `GET /api/comportamiento/eventos/salidas-riesgo`
 
-Filtros opcionales: `estado=PENDIENTE|ERROR|PUBLICADO` (sin distinguir mayúsculas),
+Filtros opcionales: `estado=PENDIENTE|ERROR|PUBLICADO|MUERTO` (sin distinguir mayúsculas),
 `clienteId=<número del CRM>`, `pagina=0`, `tamanio=20` (máximo 100). Orden: secuencia
 descendente. Devuelve `content`, `pagina`, `tamanio`, `total`; cada fila contiene
 secuencia, UUID, cliente, estado, intentos, fechas, ID de mensaje y último error.
@@ -77,8 +78,9 @@ Sin perfil de salida se siguen registrando los avisos, pero no se envían. Activ
 Variables de salida:
 
 - `RIESGO_SALIDA_ENABLED`: `true` en el perfil de salida; `false` la pausa sin perder avisos.
-- `RIESGO_SALIDA_PROYECTO`: proyecto real del curso. Vacío usa el publicador interno
-  (útil con el emulador de pruebas); **en producción debe contener el proyecto real**.
+- `RIESGO_SALIDA_PROYECTO`: proyecto real del curso. Si está vacío y la salida está habilitada, el servicio
+  rechaza el arranque para impedir un envío accidental al emulador. Solo las pruebas pueden habilitar
+  explícitamente `RIESGO_SALIDA_PERMITIR_INTERNO=true`; Docker lo fija en `false`.
 - `RIESGO_SALIDA_CREDENCIALES`: archivo JSON fuera del repo, o vacío para Application
   Default Credentials. La cuenta necesita `roles/pubsub.publisher` sobre el tópico.
 - `RIESGO_SALIDA_TOPICO`: `ucb-sis323-sub-b`.

@@ -31,6 +31,7 @@ import static org.mockito.Mockito.when;
 
 /** SCRUM-659: emulador oficial, mensaje real y redelivery sin ack de la suscripción del curso. */
 @SpringBootTest(properties = {"comportamiento.salida-riesgo.enabled=true",
+        "comportamiento.salida-riesgo.permitir-publicador-interno=true",
         "comportamiento.salida-riesgo.intervalo-ms=3600000", "spring.rabbitmq.listener.simple.auto-startup=false",
         "spring.cloud.gcp.core.enabled=true", "spring.cloud.gcp.pubsub.enabled=true"})
 @Testcontainers(disabledWithoutDocker = true)

@@ -64,7 +64,8 @@ jobs:
       - name: Validar docker compose
         run: |
           printf '%s\n' DB_PASSWORD=x JWT_SECRETO=x ADMIN_PASSWORD=x FIDELIZACION_SALIDA_PROYECTO=x \
-            GCP_CREDENCIALES_ARCHIVO=/dev/null > .env
+            GCP_CREDENCIALES_ARCHIVO=/dev/null CALIFICACIONES_PUBSUB_SUSCRIPCION=crm-prueba \
+            CALIFICACIONES_PUBSUB_RESPALDO=crm-prueba.respaldo > .env
           docker compose config -q
           rm .env
       - name: Paquete de despliegue

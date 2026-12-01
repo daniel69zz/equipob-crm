@@ -50,8 +50,8 @@ public class RecursosPubSub {
             log.info("Suscripción {} creada sobre {} ({})", suscripcion.nombre(), suscripcion.topico(),
                     suscripcion.filtro());
         }
-        if (admin.getSubscription(suscripcion.respaldo()) == null) {
-            siFalta(() -> admin.createSubscription(suscripcion.respaldo(), suscripcion.respaldo()));
+        if (admin.getSubscription(suscripcion.suscripcionRespaldo()) == null) {
+            siFalta(() -> admin.createSubscription(suscripcion.suscripcionRespaldo(), suscripcion.respaldo()));
         }
     }
 

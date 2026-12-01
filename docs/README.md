@@ -1,5 +1,7 @@
 # Documentación
 
+- [Validación del Sprint 4 en Pub/Sub real](mensajeria/validacion-sprint4-pubsub-real.md): configuración del curso y evidencia para SCRUM-643, SCRUM-652, SCRUM-712 y SCRUM-713, con suscripción propia del CRM y conservación de la del docente.
+
 - [Resumen semanal de KPIs por correo (SCRUM-717)](segmentacion/resumen-semanal-kpis.md): correo de los lunes con cada KPI, su semáforo y la variación frente a la semana anterior, suscripción y baja desde el enlace, reintentos sin duplicados; [diagramas](segmentacion/resumen-semanal-kpis-diagramas.md).
 
 - [Historial de cambios de las metas de los KPIs (SCRUM-718)](segmentacion/historial-metas-kpi.md): quién cambió la meta o el umbral de un KPI y cuándo, con los valores anterior y nuevo, del más reciente al más antiguo; [diagramas](segmentacion/historial-metas-kpi-diagramas.md).

@@ -10,6 +10,7 @@ import com.maxiconecta.crm.interacciones.mensajeria.SuscripcionPubSub;
 import com.maxiconecta.crm.interacciones.mensajeria.SuscriptorPubSub;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -23,6 +24,7 @@ import java.util.List;
  */
 @Configuration
 @ConditionalOnProperty(name = Mensajeria.PROPIEDAD_BROKER, havingValue = Mensajeria.PUBSUB)
+@EnableConfigurationProperties(PropiedadesCalificacionesPubSub.class)
 public class ConfiguracionPubSub {
 
     @Bean
@@ -32,12 +34,24 @@ public class ConfiguracionPubSub {
     }
 
     @Bean
+    public SuscripcionPubSub suscripcionCalificacionesPubSub(PropiedadesCalificacionesPubSub destino,
+                                                            IngestaCalificaciones ingesta,
+                                                            @Value("${spring.cloud.gcp.pubsub.emulator-host:}") String emulador) {
+        if (destino.exigirReal() && !emulador.isBlank()) {
+            throw new IllegalArgumentException("Las calificaciones del curso requieren Google Cloud real, sin emulador");
+        }
+        return new SuscripcionPubSub(destino.suscripcion(), destino.topico(), destino.ruta(),
+                cuerpo -> ingesta.recibir(new String(cuerpo, StandardCharsets.UTF_8)), destino.respaldo());
+    }
+
+    @Bean
     public SuscriptorPubSub suscriptorPubSub(PubSubTemplate pubsub, RecursosPubSub recursos,
                                              @Value("${crm.mensajeria.pubsub.crear-recursos:true}") boolean crear,
-                                             IngestaCalificaciones ingesta) {
-        return new SuscriptorPubSub(pubsub, recursos, crear, List.of(
-                new SuscripcionPubSub(ConfiguracionRabbit.COLA_CALIFICACIONES, ConfiguracionRabbit.EXCHANGE_VENTAS,
-                        ConfiguracionRabbit.RUTA_CALIFICACION,
-                        cuerpo -> ingesta.recibir(new String(cuerpo, StandardCharsets.UTF_8)))));
+                                             PropiedadesCalificacionesPubSub destino,
+                                             SuscripcionPubSub suscripcionCalificacionesPubSub) {
+        if (destino.exigirReal() && crear) {
+            throw new IllegalArgumentException("El curso usa topicos y suscripciones existentes; desactive crear-recursos");
+        }
+        return new SuscriptorPubSub(pubsub, recursos, crear, List.of(suscripcionCalificacionesPubSub));
     }
 }

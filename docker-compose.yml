@@ -7,6 +7,7 @@
 # Solo el frontend (127.0.0.1:8090) y el API Gateway (127.0.0.1:8080) publican un puerto, en localhost, para
 # el nginx del VPS. El resto queda en la red interna. Eventos entre microservicios: Pub/Sub (emulador interno). Saldo y nivel de puntos (RIO-CRM-06):
 # Google Cloud Pub/Sub real, tópico del curso. Comportamiento publica allí las entradas a riesgo ALTO (RIO-CRM-08).
+# Interacciones recibe RIO-CRM-07 del proyecto real mediante una suscripción propia, distinta de la del docente.
 name: crm-maxiconecta
 
 x-servicio: &servicio
@@ -109,6 +110,7 @@ services:
       RIESGO_SALIDA_PROYECTO: ${RIESGO_SALIDA_PROYECTO:-${FIDELIZACION_SALIDA_PROYECTO}}
       RIESGO_SALIDA_TOPICO: ${RIESGO_SALIDA_TOPICO:-ucb-sis323-sub-b}
       RIESGO_SALIDA_CREDENCIALES: /run/secrets/gcp-pubsub
+      RIESGO_SALIDA_PERMITIR_INTERNO: "false"
     secrets: [gcp-pubsub]
     healthcheck: *salud
 
@@ -147,8 +149,21 @@ services:
     <<: *servicio
     build: {context: ., dockerfile: docker/servicio.Dockerfile, args: {SERVICIO: servicio-interacciones}}
     image: crm-maxiconecta/servicio-interacciones
-    # SCRUM-646: recibe las calificaciones post-compra RIO-CRM-07 por Pub/Sub.
-    environment: {<<: *entorno, PUERTO: "8085", SPRING_PROFILES_ACTIVE: pubsub}
+    # SCRUM-643/712/713: calificaciones, respaldo y monitoreo sobre Google Cloud real.
+    # Nunca consumir la suscripción ucb-sis323-sub-b-sub que revisa el docente.
+    environment:
+      <<: *entorno
+      PUERTO: "8085"
+      SPRING_PROFILES_ACTIVE: pubsub,pubsub-curso
+      PUBSUB_PROYECTO: ${PUBSUB_PROYECTO:-${FIDELIZACION_SALIDA_PROYECTO}}
+      PUBSUB_EMULADOR: ""
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/gcp-pubsub
+      CALIFICACIONES_PUBSUB_TOPICO: ${CALIFICACIONES_PUBSUB_TOPICO:-ucb-sis323-sub-b}
+      CALIFICACIONES_PUBSUB_SUSCRIPCION: ${CALIFICACIONES_PUBSUB_SUSCRIPCION:?Defina la suscripcion propia del CRM en .env}
+      CALIFICACIONES_PUBSUB_RUTA: ${CALIFICACIONES_PUBSUB_RUTA:-cliente.calificacion.registrada}
+      CALIFICACIONES_PUBSUB_RESPALDO: ${CALIFICACIONES_PUBSUB_RESPALDO:?Defina el topico real de respaldo en .env}
+      PUBSUB_SUSCRIPCION_DOCENTE: ${PUBSUB_SUSCRIPCION_DOCENTE:-ucb-sis323-sub-b-sub}
+    secrets: [gcp-pubsub]
     healthcheck: *salud
 
   # Frontend Angular (Caddy, archivos estáticos). El nginx del VPS le reenvía el sitio; /api va al Gateway.
